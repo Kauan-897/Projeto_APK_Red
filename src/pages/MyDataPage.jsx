@@ -7,6 +7,8 @@ import { useAuth } from '../hooks/useAuth';
 import Sidebar from '../components/Sidebar';
 import { CONSENT_FILHOS, CONSENT_RELIGIOSO } from '../legal/documents';
 import { ROLE_LABELS, formatDate } from '../lib/saas';
+import { maskCep, onlyDigits } from '../lib/documentos';
+import { lookupCep } from '../lib/brasilapi';
 
 const AUDIT_LABELS = {
   cargo_alterado: 'Cargo alterado',
@@ -31,6 +33,23 @@ export default function MyDataPage() {
   const [dpo, setDpo] = useState({ name: '', email: '' });
   const [audit, setAudit] = useState([]);
   const [childConsentCheck, setChildConsentCheck] = useState(false);
+  const [cep, setCep] = useState('');
+  const [cepStatus, setCepStatus] = useState(null); // 'buscando' | 'nao_encontrado' | 'indisponivel' | null
+
+  // Preenche o endereço pelo CEP (BrasilAPI). Só o CEP sai do app.
+  const handleCep = async (e) => {
+    const masked = maskCep(e.target.value);
+    setCep(masked);
+    setCepStatus(null);
+    if (onlyDigits(masked).length !== 8) return;
+    setCepStatus('buscando');
+    const found = await lookupCep(masked);
+    if (!found) return setCepStatus('nao_encontrado');
+    if (found.unavailable) return setCepStatus('indisponivel');
+    setCepStatus(null);
+    const street = [found.street, found.neighborhood].filter(Boolean).join(', ');
+    setForm((f) => ({ ...f, address: `${street}${street ? ' - ' : ''}${found.city}/${found.state} - CEP ${masked}` }));
+  };
 
   useEffect(() => {
     if (!profile) return;
@@ -174,7 +193,13 @@ export default function MyDataPage() {
           <label className="text-xs text-slate-400 font-semibold uppercase grid gap-1">Nascimento
             <input type="date" className={field} value={form.birth_date ?? ''} onChange={set('birth_date')} />
           </label>
-          <label className="text-xs text-slate-400 font-semibold uppercase grid gap-1 sm:col-span-2">Endereço
+          <label className="text-xs text-slate-400 font-semibold uppercase grid gap-1">Buscar pelo CEP
+            <input className={field} value={cep} onChange={handleCep} placeholder="00000-000" inputMode="numeric" />
+            {cepStatus === 'buscando' && <span className="normal-case font-normal text-slate-400">Buscando endereço...</span>}
+            {cepStatus === 'nao_encontrado' && <span className="normal-case font-normal text-amber-400">CEP não encontrado. Preencha o endereço manualmente.</span>}
+            {cepStatus === 'indisponivel' && <span className="normal-case font-normal text-slate-400">Busca de CEP indisponível agora. Preencha manualmente.</span>}
+          </label>
+          <label className="text-xs text-slate-400 font-semibold uppercase grid gap-1">Endereço (complete com o número)
             <input className={field} value={form.address ?? ''} onChange={set('address')} />
           </label>
           <label className="text-xs text-slate-400 font-semibold uppercase grid gap-1">Estado civil
