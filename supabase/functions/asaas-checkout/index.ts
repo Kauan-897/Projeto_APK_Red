@@ -2,7 +2,7 @@
 // da fatura, onde o pastor paga com Pix, boleto ou cartão.
 // Chamada pelo app logado: supabase.functions.invoke('asaas-checkout', { body: { plan_id, cpf_cnpj } })
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { asaas, corsHeaders, json } from "../_shared/asaas.ts";
+import { asaas, corsHeaders, isValidCpfOrCnpj, json } from "../_shared/asaas.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
 
     const { plan_id, cpf_cnpj } = await req.json().catch(() => ({}));
     const doc = onlyDigits(cpf_cnpj);
-    if (doc.length !== 11 && doc.length !== 14) {
+    if (!isValidCpfOrCnpj(doc)) {
       return json({ error: "Informe um CPF ou CNPJ válido para a cobrança." }, 400);
     }
 
