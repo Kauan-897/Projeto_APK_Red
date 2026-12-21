@@ -12,7 +12,8 @@ import {
   UserPlus, 
   UserCircle, 
   LogOut,
-  CreditCard
+  CreditCard,
+  ShieldCheck
 } from 'lucide-react';
 import AccessBanner from './AccessBanner';
 
@@ -22,6 +23,7 @@ export default function Sidebar({ children }) {
   const canInvite = ['pastor', 'admin', 'supervisor', 'lider_homem', 'lider_mulher'].includes(profile?.role);
 
   const menuItems = [
+    profile?.role === 'desenvolvedor' && { name: 'Painel admin', path: '/admin', icon: ShieldCheck },
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Eventos', path: '/eventos', icon: CalendarDays },
     { name: 'Membros', path: '/membros', icon: Users },

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './hooks/useAuth';
@@ -16,6 +16,9 @@ import Onboarding from './pages/Onboarding';
 import InvitePage from './pages/InvitePage';
 import InvitesPage from './pages/InvitesPage';
 import SubscriptionPage from './pages/SubscriptionPage';
+import ChooseArea from './pages/ChooseArea';
+import ProfileStatus from './components/ProfileStatus';
+import { getArea, setArea } from './lib/area';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, profile, loading } = useAuth();
@@ -25,6 +28,9 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  // Sem perfil não dá para saber cargo nem igreja: nenhuma tela abre.
+  if (!profile) return <ProfileStatus />;
 
   // Conta sem igreja: precisa aceitar um convite ou criar a igreja.
   if (profile && !profile.church_id && profile.role !== 'desenvolvedor') {
@@ -55,13 +61,22 @@ const GuestRoute = ({ children }) => {
 const OnboardingRoute = () => {
   const { user, profile } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
+  if (!profile) return <ProfileStatus />;
   if (profile?.church_id || profile?.role === 'desenvolvedor') return <Navigate to="/dashboard" replace />;
   return <Onboarding />;
 };
 
-function AppRoutes() {
+// /dashboard: o admin da plataforma escolhe entre o painel e a própria igreja.
+const DashboardRoute = () => {
   const { profile } = useAuth();
-  
+  const [area, setAreaState] = useState(getArea);
+  if (profile?.role === 'desenvolvedor' && !(area === 'igreja' && profile.church_id)) {
+    return <ChooseArea onChooseChurch={() => { setArea('igreja'); setAreaState('igreja'); }} />;
+  }
+  return <UserDashboard />;
+};
+
+function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<GuestRoute><LandingPage /></GuestRoute>} />
@@ -76,10 +91,12 @@ function AppRoutes() {
         path="/dashboard" 
         element={
           <ProtectedRoute>
-            {profile?.role === 'desenvolvedor' ? <DevDashboard /> : <UserDashboard />}
+            <DashboardRoute />
           </ProtectedRoute>
         } 
       />
+
+      <Route path="/admin" element={<ProtectedRoute allowedRoles={['desenvolvedor']}><DevDashboard /></ProtectedRoute>} />
 
       {/* Rota para Eventos */}
       <Route 

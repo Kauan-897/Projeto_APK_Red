@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { setArea } from '../lib/area';
 import { useAuth } from '../hooks/useAuth';
 import SedesManager from '../components/SedesManager';
 import SubscriptionsAdmin from '../components/SubscriptionsAdmin';
 
 export default function DevDashboard() {
   const { profile, logout } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('assinaturas');
 
   const tabs = [
@@ -19,7 +22,12 @@ export default function DevDashboard() {
     <div className="p-8">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold text-red-500">Dashboard Desenvolvedor</h1>
-        <button onClick={logout} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition">Sair</button>
+        <div className="flex gap-3">
+          {profile?.church_id && (
+            <button onClick={() => { setArea('igreja'); navigate('/dashboard'); }} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition">Ir para minha igreja</button>
+          )}
+          <button onClick={logout} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition">Sair</button>
+        </div>
       </div>
       
       <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">

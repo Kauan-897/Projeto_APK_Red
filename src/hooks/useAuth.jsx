@@ -1,11 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { clearArea } from '../lib/area';
 
 const AuthContext = createContext({});
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [profileError, setProfileError] = useState(false);
   // Situação da assinatura da igreja (teste, pago, somente leitura...)
   const [access, setAccess] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -24,8 +26,13 @@ export const AuthProvider = ({ children }) => {
         await supabase.auth.signOut();
         return;
       }
+      // Mantém o perfil já carregado, se houver; sem ele, a tela mostra o aviso de erro.
+      setProfileError(true);
+      setLoading(false);
+      return;
     }
-    setProfile(data ?? null);
+    setProfileError(false);
+    setProfile(data);
 
     if (data?.church_id) {
       const { data: accessData } = await supabase.rpc('my_church_access');
@@ -53,7 +60,9 @@ export const AuthProvider = ({ children }) => {
         setTimeout(() => fetchProfile(session.user.id), 0);
       } else {
         setProfile(null);
+        setProfileError(false);
         setAccess(null);
+        clearArea();
         setLoading(false);
       }
     });
@@ -74,6 +83,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     profile,
+    profileError,
     access,
     loading,
     logout,

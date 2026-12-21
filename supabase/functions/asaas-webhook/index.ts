@@ -37,12 +37,23 @@ Deno.serve(async (req) => {
   const reference = body.payment?.externalReference ?? body.subscription?.externalReference ?? null;
 
   // Localiza a igreja pela assinatura do Asaas ou pela referência externa (church_id).
-  let query = admin.from("church_subscriptions").select("church_id, status, current_period_end");
-  if (subscriptionId) query = query.eq("asaas_subscription_id", subscriptionId);
-  else if (reference) query = query.eq("church_id", reference);
-  else return json({ ignored: "sem assinatura/referência" });
-  const { data: sub, error: subErr } = await query.maybeSingle();
-  if (subErr) return json({ error: subErr.message }, 500);
+  if (!subscriptionId && !reference) return json({ ignored: "sem assinatura/referência" });
+  const find = (column: string, value: string) =>
+    admin.from("church_subscriptions").select("church_id, status, current_period_end").eq(column, value).maybeSingle();
+
+  let sub = null;
+  if (subscriptionId) {
+    const { data, error } = await find("asaas_subscription_id", subscriptionId);
+    if (error) return json({ error: error.message }, 500);
+    sub = data;
+  }
+  // O aviso pode chegar antes de o checkout gravar o id da assinatura.
+  const isUuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reference ?? "");
+  if (!sub && reference && isUuid) {
+    const { data, error } = await find("church_id", reference);
+    if (error) return json({ error: error.message }, 500);
+    sub = data;
+  }
 
   // Idempotência: o Asaas reenvia eventos; cada id é processado uma vez.
   const { error: insErr } = await admin.from("billing_events").insert({
@@ -69,7 +80,11 @@ Deno.serve(async (req) => {
     .from("church_subscriptions")
     .update(next)
     .eq("church_id", sub.church_id);
-  if (updErr) return json({ error: updErr.message }, 500);
+  if (updErr) {
+    // Libera o evento: sem isto, o reenvio do Asaas seria descartado como duplicado.
+    await admin.from("billing_events").delete().eq("id", body.id);
+    return json({ error: updErr.message }, 500);
+  }
 
   return json({ ok: true, church_id: sub.church_id, ...next });
 });
