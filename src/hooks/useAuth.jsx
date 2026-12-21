@@ -1,14 +1,18 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { clearArea } from '../lib/area';
 
 const AuthContext = createContext({});
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [profileError, setProfileError] = useState(false);
+  // Situação da assinatura da igreja (teste, pago, somente leitura...)
+  const [access, setAccess] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfile = async (userId) => {
+  const fetchProfile = useCallback(async (userId) => {
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
@@ -16,19 +20,30 @@ export const AuthProvider = ({ children }) => {
       .single();
 
     if (error) {
-      alert('Erro do Supabase ao ler o perfil:\n\n' + error.message + '\nDetails: ' + error.details);
-    } else if (!data) {
-      alert('Seu usuário está autenticado, mas seu perfil não foi encontrado na tabela "profiles" no banco de dados!');
+      console.error('Erro ao ler o perfil:', error);
+      // Sessão de um usuário que não existe mais: encerra para voltar ao login.
+      if (error.code === 'PGRST116') {
+        await supabase.auth.signOut();
+        return;
+      }
+      // Mantém o perfil já carregado, se houver; sem ele, a tela mostra o aviso de erro.
+      setProfileError(true);
+      setLoading(false);
+      return;
     }
+    setProfileError(false);
+    setProfile(data);
 
-    if (!error && data) {
-      setProfile(data);
+    if (data?.church_id) {
+      const { data: accessData } = await supabase.rpc('my_church_access');
+      setAccess(accessData ?? null);
+    } else {
+      setAccess(null);
     }
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    // Pegar a sessão atual
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -38,13 +53,16 @@ export const AuthProvider = ({ children }) => {
       }
     });
 
-    // Escutar por mudanças (login, logout, etc)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchProfile(session.user.id);
+        // setTimeout evita chamar o Supabase dentro do callback de auth (deadlock conhecido)
+        setTimeout(() => fetchProfile(session.user.id), 0);
       } else {
         setProfile(null);
+        setProfileError(false);
+        setAccess(null);
+        clearArea();
         setLoading(false);
       }
     });
@@ -52,7 +70,11 @@ export const AuthProvider = ({ children }) => {
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [fetchProfile]);
+
+  const refreshProfile = useCallback(async () => {
+    if (user) await fetchProfile(user.id);
+  }, [user, fetchProfile]);
 
   const logout = async () => {
     await supabase.auth.signOut();
@@ -61,8 +83,11 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     profile,
+    profileError,
+    access,
     loading,
     logout,
+    refreshProfile,
   };
 
   return (
