@@ -4,6 +4,7 @@
 // com o mesmo token de ASAAS_WEBHOOK_TOKEN.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { applyAsaasEvent, json, safeEqual } from "../_shared/asaas.ts";
+import { DIFF_PREFIX } from "../_shared/planos.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
   let body: {
     id?: string;
     event?: string;
-    payment?: { subscription?: string; externalReference?: string; dueDate?: string };
+    payment?: { id?: string; subscription?: string; externalReference?: string; dueDate?: string };
     subscription?: { id?: string; externalReference?: string };
   };
   try {
@@ -35,6 +36,11 @@ Deno.serve(async (req) => {
 
   const subscriptionId = body.payment?.subscription ?? body.subscription?.id ?? null;
   const reference = body.payment?.externalReference ?? body.subscription?.externalReference ?? null;
+
+  // Fatura avulsa da diferença de plano: não mexe na validade da assinatura.
+  if (!subscriptionId && reference?.startsWith(DIFF_PREFIX)) {
+    return await handleDiff(body.id, body.event, reference.slice(DIFF_PREFIX.length), body.payment?.id ?? null, body);
+  }
 
   // Localiza a igreja pela assinatura do Asaas ou pela referência externa (church_id).
   if (!subscriptionId && !reference) return json({ ignored: "sem assinatura/referência" });
@@ -88,3 +94,28 @@ Deno.serve(async (req) => {
 
   return json({ ok: true, church_id: sub.church_id, ...next });
 });
+
+async function handleDiff(eventId: string, event: string, changeId: string, paymentId: string | null, payload: unknown) {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(changeId)) return json({ ignored: "referência inválida" });
+  const { data: change, error } = await admin
+    .from("plan_changes").select("id, church_id").eq("id", changeId).maybeSingle();
+  if (error) return json({ error: error.message }, 500);
+  if (!change) return json({ ignored: "troca de plano desconhecida" });
+
+  // As mudanças abaixo podem se repetir sem efeito; por isso o evento é registrado no fim.
+  let result = null;
+  if (event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED") {
+    result = await admin.from("plan_changes").update({ status: "paga" }).eq("id", change.id);
+  } else if (event === "PAYMENT_DELETED" && paymentId) {
+    // Fatura apagada no Asaas: volta a ficar disponível para cobrar ou dispensar.
+    result = await admin.from("plan_changes")
+      .update({ status: "pendente", asaas_payment_id: null, invoice_url: null, charged_cents: null })
+      .eq("id", change.id).eq("asaas_payment_id", paymentId).eq("status", "cobrada");
+  }
+  if (result?.error) return json({ error: result.error.message }, 500);
+
+  const { error: logErr } = await admin.from("billing_events")
+    .insert({ id: eventId, event, church_id: change.church_id, payload });
+  if (logErr && logErr.code !== "23505") return json({ error: logErr.message }, 500);
+  return json({ ok: true, plan_change: change.id });
+}

@@ -497,6 +497,12 @@
     }
   },
   "functions": {
+    "asaas-admin": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/asaas-admin/deno.json",
+      "entrypoint": "./functions/asaas-admin/index.ts"
+    },
     "asaas-checkout": {
       "enabled": true,
       "verify_jwt": false,

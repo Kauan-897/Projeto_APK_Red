@@ -256,9 +256,9 @@ export default function MembersPage() {
       {/* Navegação de Tabs e Barra de Busca */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
           <div className="flex bg-slate-800/50 p-1 rounded-xl w-full md:w-max border border-slate-700/50">
-            <button onClick={() => { setActiveTab('membros'); setSearchTerm(''); }} className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'membros' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Membros <span className="ml-2 text-[10px] bg-slate-900 px-2 py-0.5 rounded-full">{members.length}</span></button>
-            <button onClick={() => { setActiveTab('ministerios'); setSearchTerm(''); }} className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'ministerios' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Ministérios <span className="ml-2 text-[10px] bg-slate-900 px-2 py-0.5 rounded-full">{ministries.length}</span></button>
-            <button onClick={() => { setActiveTab('congregacoes'); setSearchTerm(''); }} className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'congregacoes' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Congregações <span className="ml-2 text-[10px] bg-slate-900 px-2 py-0.5 rounded-full">{branches.length}</span></button>
+            <button onClick={() => { setActiveTab('membros'); setSearchTerm(''); }} className={`flex-1 md:flex-none px-2 md:px-6 py-2 rounded-lg text-xs md:text-sm font-medium transition-all ${activeTab === 'membros' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Membros <span className="ml-1 md:ml-2 text-[10px] bg-slate-900 px-2 py-0.5 rounded-full">{members.length}</span></button>
+            <button onClick={() => { setActiveTab('ministerios'); setSearchTerm(''); }} className={`flex-1 md:flex-none px-2 md:px-6 py-2 rounded-lg text-xs md:text-sm font-medium transition-all ${activeTab === 'ministerios' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Ministérios <span className="ml-1 md:ml-2 text-[10px] bg-slate-900 px-2 py-0.5 rounded-full">{ministries.length}</span></button>
+            <button onClick={() => { setActiveTab('congregacoes'); setSearchTerm(''); }} className={`flex-1 md:flex-none px-2 md:px-6 py-2 rounded-lg text-xs md:text-sm font-medium transition-all ${activeTab === 'congregacoes' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'}`}>Congregações <span className="ml-1 md:ml-2 text-[10px] bg-slate-900 px-2 py-0.5 rounded-full">{branches.length}</span></button>
           </div>
 
           <div className="relative w-full md:w-80">
@@ -377,7 +377,7 @@ export default function MembersPage() {
       {/* Modal Ministério unificado (View/Edit) */}
       {isMinistryModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-             <div className="bg-[#1e293b] w-full max-w-md rounded-2xl shadow-xl border border-slate-700 flex flex-col max-h-[90vh]">
+             <div className="bg-[#1e293b] w-full max-w-md rounded-2xl shadow-xl border border-slate-700 flex flex-col max-h-[90dvh]">
                 <div className="flex justify-between items-center p-5 border-b border-slate-800 bg-slate-900/50 shrink-0">
                     <h3 className="font-bold text-white">{editingMinistry ? (canManage ? 'Gerenciar Ministério' : 'Detalhes do Ministério') : 'Criar Ministério'}</h3>
                     <button onClick={() => setIsMinistryModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-full"><X className="w-5 h-5"/></button>
@@ -468,7 +468,7 @@ export default function MembersPage() {
       {/* Modal Novo Membro ... */}
       {isMemberModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-             <div className="bg-[#1e293b] w-full max-w-md rounded-2xl shadow-xl border border-slate-700 overflow-hidden flex flex-col max-h-[90vh]">
+             <div className="bg-[#1e293b] w-full max-w-md rounded-2xl shadow-xl border border-slate-700 overflow-hidden flex flex-col max-h-[90dvh]">
                 <div className="flex justify-between items-center p-5 border-b border-slate-800 bg-slate-900/50"><h3 className="font-bold text-white">Adicionar Novo Membro</h3><button onClick={() => setIsMemberModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-full"><X className="w-5 h-5"/></button></div>
                 <form onSubmit={handleCreateMember} className="p-6 flex flex-col gap-4 overflow-y-auto custom-scrollbar">
                     <div><label className="block text-xs font-bold text-slate-400 uppercase mb-2">Nome Completo</label><input type="text" value={memberName} onChange={(e) => setMemberName(e.target.value)} required className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white outline-none focus:border-red-500" /></div>

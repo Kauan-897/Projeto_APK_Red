@@ -6,9 +6,11 @@ import { CalendarDays, List, Plus, MapPin, AlignLeft, Clock, X, ExternalLink } f
 import toast from 'react-hot-toast';
 import { nationalHolidays } from '../lib/brasilapi';
 
+const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
+
 export default function EventsPage() {
   const { profile } = useAuth();
-  const [viewMode, setViewMode] = useState('calendario'); // 'calendario' | 'lista'
+  const [viewMode, setViewMode] = useState(() => (isPhone() ? 'lista' : 'calendario')); // 'calendario' | 'lista'
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -128,7 +130,7 @@ export default function EventsPage() {
     const firstDay = getFirstDayOfMonth(year, month);
     let blanks = [];
     for (let i = 0; i < firstDay; i++) {
-        blanks.push(<div key={`b-${i}`} className="h-28 border border-slate-800 bg-slate-900/30 rounded-lg opacity-30"></div>);
+        blanks.push(<div key={`b-${i}`} className="h-14 md:h-28 border border-slate-800 bg-slate-900/30 rounded-lg opacity-30"></div>);
     }
 
     let daysInMonthElements = [];
@@ -141,22 +143,29 @@ export default function EventsPage() {
         const holiday = holidays[searchDate];
 
         daysInMonthElements.push(
-            <div key={d} className="h-28 border border-slate-700/50 bg-slate-800 rounded-lg p-2 overflow-y-auto custom-scrollbar flex flex-col gap-1 transition hover:border-slate-600">
+            <div key={d}
+              // No celular o dia mostra só faixas coloridas; tocar nele abre o evento (ou a lista, se houver vários).
+              onClick={() => {
+                if (!isPhone() || dayEvents.length === 0) return;
+                if (dayEvents.length === 1) setEventDetailsModal(dayEvents[0]);
+                else setViewMode('lista');
+              }}
+              className="h-14 md:h-28 border border-slate-700/50 bg-slate-800 rounded-lg p-1 md:p-2 overflow-hidden md:overflow-y-auto custom-scrollbar flex flex-col gap-1 transition hover:border-slate-600">
                 <span className={`text-sm font-bold w-6 h-6 flex items-center justify-center rounded-full ${
                      new Date().toISOString().split('T')[0] === searchDate ? 'bg-red-500 text-white' : 'text-slate-400'
                 }`}>
                     {d}
                 </span>
                 {holiday && (
-                    <div title="Feriado nacional" className="text-[10px] font-semibold px-1.5 py-0.5 rounded truncate bg-violet-500/15 text-violet-300 border border-violet-500/30">
-                        {holiday}
+                    <div title={`Feriado nacional: ${holiday}`} className="shrink-0 h-1.5 md:h-auto text-[10px] font-semibold px-1.5 md:py-0.5 rounded truncate bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                        <span className="hidden md:inline">{holiday}</span>
                     </div>
                 )}
                 {dayEvents.map(evt => (
                     <div 
                       key={evt.id} 
-                      onClick={() => setEventDetailsModal(evt)}
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded truncate cursor-pointer transition 
+                      onClick={(e) => { if (isPhone()) return; e.stopPropagation(); setEventDetailsModal(evt); }}
+                      className={`shrink-0 h-1.5 md:h-auto text-[10px] font-bold px-1.5 md:py-0.5 rounded truncate cursor-pointer transition 
                         ${evt.color === 'red' ? 'bg-red-500/20 text-red-500 border border-red-500/40 hover:bg-red-500/40' : 
                           evt.color === 'green' ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 hover:bg-emerald-500/40' :
                           evt.color === 'amber' ? 'bg-amber-500/20 text-amber-500 border border-amber-500/40 hover:bg-amber-500/40' :
@@ -164,8 +173,7 @@ export default function EventsPage() {
                         }`
                       }
                     >
-                        {!evt.is_all_day && <span>{evt.time?.substring(0,5)} - </span>}
-                        {evt.title}
+                        <span className="hidden md:inline">{!evt.is_all_day && `${evt.time?.substring(0,5)} - `}{evt.title}</span>
                     </div>
                 ))}
             </div>
@@ -216,7 +224,7 @@ export default function EventsPage() {
           <h1 className="text-3xl font-bold text-white mb-2">Eventos</h1>
           <p className="text-slate-400">Gerencie e visualize a agenda da sua igreja</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full md:w-auto">
             <div className="flex bg-slate-800 p-1 rounded-lg border border-slate-700 w-full md:w-auto">
                 <button 
                   onClick={() => setViewMode('calendario')}
@@ -232,7 +240,7 @@ export default function EventsPage() {
                 </button>
             </div>
             {canManage && (
-                <button onClick={() => setIsModalOpen(true)} className="px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-500 transition shadow-lg shadow-red-500/20 whitespace-nowrap flex items-center gap-2">
+                <button onClick={() => setIsModalOpen(true)} className="px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-500 transition shadow-lg shadow-red-500/20 whitespace-nowrap flex items-center justify-center gap-2">
                     <Plus className="w-4 h-4" /> Novo Evento
                 </button>
             )}
@@ -240,27 +248,27 @@ export default function EventsPage() {
       </div>
 
       {viewMode === 'calendario' ? (
-        <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
-            <div className="flex justify-between items-center mb-6">
+        <div className="bg-slate-800 p-3 md:p-6 rounded-2xl border border-slate-700 shadow-xl">
+            <div className="flex flex-col lg:flex-row gap-4 justify-between lg:items-center mb-6">
                 <div>
                   <h3 className="text-xl font-bold text-white">Calendário de Eventos</h3>
                   <p className="text-xs text-slate-400 mt-1">Cores: Culto (Vermelho), PGs/Reunião (Amarelo), Estudos (Verde), Outros/Geral (Azul)</p>
                 </div>
-                <div className="flex items-center gap-4">
-                    <button onClick={() => changeMonth(-1)} className="p-2 bg-slate-900 rounded-lg border border-slate-700 text-slate-400 hover:text-white">&lt;</button>
+                <div className="flex items-center justify-between gap-4">
+                    <button onClick={() => changeMonth(-1)} aria-label="Mês anterior" className="px-4 py-2 bg-slate-900 rounded-lg border border-slate-700 text-slate-400 hover:text-white">&lt;</button>
                     <span className="font-bold text-white min-w-32 text-center">{monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}</span>
-                    <button onClick={() => changeMonth(1)} className="p-2 bg-slate-900 rounded-lg border border-slate-700 text-slate-400 hover:text-white">&gt;</button>
+                    <button onClick={() => changeMonth(1)} aria-label="Próximo mês" className="px-4 py-2 bg-slate-900 rounded-lg border border-slate-700 text-slate-400 hover:text-white">&gt;</button>
                 </div>
             </div>
-            <div className="grid grid-cols-7 gap-2 mb-2 text-center text-sm font-medium text-slate-400 uppercase">
+            <div className="grid grid-cols-7 gap-1 md:gap-2 mb-2 text-center text-[10px] md:text-sm font-medium text-slate-400 uppercase">
                 <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
             </div>
-            <div className="grid grid-cols-7 gap-2">
+            <div className="grid grid-cols-7 gap-1 md:gap-2">
                {renderCalendarGrid()}
             </div>
         </div>
       ) : (
-        <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
+        <div className="bg-slate-800 p-3 md:p-6 rounded-2xl border border-slate-700 shadow-xl">
            <h3 className="text-xl font-bold text-white mb-6">Lista de Eventos (Próximos)</h3>
            {events.length > 0 ? (
                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -289,7 +297,7 @@ export default function EventsPage() {
       {/* Modal - Detalhes do Evento (Visualização) */}
       {eventDetailsModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-in fade-in">
-              <div className="bg-[#1e293b] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-700">
+              <div className="bg-[#1e293b] w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl shadow-2xl border border-slate-700">
                   <div className={`h-24 w-full relative ${eventDetailsModal.color === 'red' ? 'bg-red-500/20' : eventDetailsModal.color === 'amber' ? 'bg-amber-500/20' : eventDetailsModal.color === 'green' ? 'bg-emerald-500/20' : 'bg-blue-500/20'}`}>
                       <button onClick={() => setEventDetailsModal(null)} className="absolute top-4 right-4 bg-slate-900/50 p-2 rounded-full hover:bg-slate-900 text-white transition"><X className="w-5 h-5"/></button>
                       <div className="absolute -bottom-6 left-6 w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center border-4 border-[#1e293b] shadow-lg">
@@ -339,7 +347,7 @@ export default function EventsPage() {
       {/* Modal - Criação (Estilo Google Calendar) */}
       {isModalOpen && canManage && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
-              <div className="bg-[#1e293b] w-full max-w-2xl rounded-2xl shadow-xl border border-slate-700 overflow-hidden flex flex-col max-h-[90vh]">
+              <div className="bg-[#1e293b] w-full max-w-2xl rounded-2xl shadow-xl border border-slate-700 overflow-hidden flex flex-col max-h-[90dvh]">
                   {/* Header Form */}
                   <div className="bg-slate-900/50 p-4 border-b border-slate-800 flex justify-between items-center">
                      <h3 className="text-white font-bold px-2">Criar Novo Evento</h3>
@@ -366,7 +374,7 @@ export default function EventsPage() {
                             </label>
                          </div>
                          
-                         <div className="flex grid-cols-2 md:grid-cols-4 gap-4 w-full">
+                         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4 w-full">
                             <div className="flex flex-col flex-1">
                                 <label className="text-[10px] uppercase font-bold text-slate-500 mb-1">Início (Data)</label>
                                 <input type="date" value={date} onChange={e=>setDate(e.target.value)} required className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm outline-none" />

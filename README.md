@@ -104,7 +104,7 @@ update public.profiles set role = 'desenvolvedor' where email = 'pessoa@exemplo.
 - **Planos por faixa de membros** na tabela `plans` (preços em centavos, editáveis sem deploy).
 - **Sem acesso** (teste vencido, pagamento atrasado há mais de 7 dias ou cancelada), a igreja fica em
   **modo somente leitura**: vê tudo, não grava nada.
-- **Admin da plataforma:** no dashboard, em *Assinaturas e Testes*, estende/encurta o teste de cada igreja ou libera como cortesia.
+- **Admin da plataforma:** no dashboard, em *Assinaturas e Testes*, estende/encurta o teste de cada igreja, libera como cortesia, troca o plano de quem está com o mês pago e cobra (ou dispensa) a diferença.
 
 ### Configurar o Asaas
 
@@ -113,7 +113,7 @@ update public.profiles set role = 'desenvolvedor' where email = 'pessoa@exemplo.
    - `ASAAS_API_KEY`: a chave da API
    - `ASAAS_BASE_URL`: `https://api-sandbox.asaas.com/v3` (em produção, `https://api.asaas.com/v3`)
    - `ASAAS_WEBHOOK_TOKEN`: um texto aleatório e longo
-3. Publique as funções: `npx supabase functions deploy asaas-checkout asaas-webhook`
+3. Publique as funções: `npx supabase functions deploy asaas-checkout asaas-webhook asaas-admin`
 4. No Asaas, em *Integrações → Webhooks*, aponte para
    `https://<ref-do-projeto>.supabase.co/functions/v1/asaas-webhook`, usando o mesmo token do passo 2,
    com os eventos de cobrança (`PAYMENT_*`) e de assinatura (`SUBSCRIPTION_*`).

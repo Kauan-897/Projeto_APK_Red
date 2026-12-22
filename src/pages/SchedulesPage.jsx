@@ -312,7 +312,7 @@ export default function SchedulesPage() {
       {/* Modal DETALHES DA ESCALA (Onde mostra todo mundo e permite cancelar) */}
       {isViewModalOpen && viewingSchedule && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-             <div className="bg-[#1e293b] w-full max-w-lg rounded-2xl shadow-xl border border-slate-700 flex flex-col max-h-[90vh]">
+             <div className="bg-[#1e293b] w-full max-w-lg rounded-2xl shadow-xl border border-slate-700 flex flex-col max-h-[90dvh]">
                 <div className="flex justify-between items-center p-5 border-b border-slate-800 bg-slate-900/50 shrink-0">
                     <h3 className="font-bold text-white text-lg">Detalhes da Escala</h3>
                     <button onClick={() => setIsViewModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-full"><X className="w-5 h-5"/></button>
@@ -386,7 +386,7 @@ export default function SchedulesPage() {
       {/* Modal Criar Escala ... omitting unchanged structure but keeping it working */}
       {isModalOpen && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-             <div className="bg-[#1e293b] w-full max-w-2xl rounded-2xl shadow-xl border border-slate-700 flex flex-col max-h-[90vh]">
+             <div className="bg-[#1e293b] w-full max-w-2xl rounded-2xl shadow-xl border border-slate-700 flex flex-col max-h-[90dvh]">
                 <div className="flex justify-between items-center p-5 border-b border-slate-800 bg-slate-900/50 shrink-0"><h3 className="font-bold text-white text-lg">Criar Nova Escala / Vagas</h3><button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-full"><X className="w-5 h-5"/></button></div>
                 <form onSubmit={handleCreateSchedule} className="flex-1 overflow-y-auto p-6 flex flex-col gap-6 custom-scrollbar">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

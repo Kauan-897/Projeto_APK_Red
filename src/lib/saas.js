@@ -35,3 +35,15 @@ export const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-B
 
 export const formatPrice = (cents) =>
   (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+// Diferença proporcional aos dias que faltam no mês pago (espelha _shared/planos.ts).
+export const planDiffCents = (fromCents, toCents, paidUntil) => {
+  const days = Math.min(30, Math.max(0, daysUntil(paidUntil) ?? 0));
+  return Math.max(0, Math.round(((toCents - fromCents) * days) / 30));
+};
+
+// Edge Function: devolve { data } ou { error } com a mensagem enviada pelo servidor.
+export const functionError = async (error) => {
+  const body = await error.context?.json?.().catch(() => null);
+  return body?.error ?? error.message;
+};

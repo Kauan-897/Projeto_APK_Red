@@ -1,23 +1,36 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
-import { STATUS_LABELS, daysUntil, formatDate } from '../lib/saas';
+import { STATUS_LABELS, daysUntil, formatDate, formatPrice, functionError, planDiffCents } from '../lib/saas';
+import PlanChangesAdmin from './PlanChangesAdmin';
 
 // Painel do admin da plataforma: situação de cada igreja e ajuste do teste grátis.
 export default function SubscriptionsAdmin() {
   const [rows, setRows] = useState([]);
   const [counts, setCounts] = useState({});
+  const [docs, setDocs] = useState({});
+  const [plans, setPlans] = useState([]);
+  const [changes, setChanges] = useState([]);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [{ data: subs, error }, { data: profiles }] = await Promise.all([
-      supabase.from('church_subscriptions').select('*, churches(name), plans(name, member_limit)').order('created_at', { ascending: false }),
+    const [{ data: subs, error }, { data: profiles }, { data: billing }, { data: planList }, { data: planChanges }] = await Promise.all([
+      supabase.from('church_subscriptions').select('*, churches(name), plans(name, member_limit, price_cents)').order('created_at', { ascending: false }),
       supabase.from('profiles').select('church_id'),
+      supabase.rpc('admin_billing_docs'),
+      supabase.from('plans').select('*').eq('active', true).order('sort_order'),
+      supabase.from('plan_changes')
+        .select('*, churches(name), from:plans!plan_changes_from_plan_fkey(name), to:plans!plan_changes_to_plan_fkey(name)')
+        .neq('status', 'sem_diferenca').order('created_at', { ascending: false }).limit(30),
     ]);
     if (error) return toast.error(error.message);
     setRows(subs ?? []);
+    setPlans(planList ?? []);
+    setChanges(planChanges ?? []);
     const c = {};
     (profiles ?? []).forEach((p) => { if (p.church_id) c[p.church_id] = (c[p.church_id] ?? 0) + 1; });
     setCounts(c);
+    setDocs(Object.fromEntries((billing ?? []).map((b) => [b.church_id, b.masked])));
   }, []);
 
   useEffect(() => {
@@ -54,6 +67,32 @@ export default function SubscriptionsAdmin() {
     }
   };
 
+  const changeDoc = async (row) => {
+    const value = window.prompt(`Novo CPF ou CNPJ de cobrança de ${row.churches?.name}.\nConfirme antes que o documento é mesmo da igreja ou do responsável.`);
+    if (!value) return;
+    const { error } = await supabase.rpc('admin_set_billing_doc', { target_church: row.church_id, new_doc: value });
+    if (error) return toast.error(error.message);
+    toast.success('Documento corrigido. O Asaas é atualizado na próxima assinatura ou troca de plano.');
+    load();
+  };
+
+  // Troca o plano na hora; se ficar mais caro, a diferença aparece abaixo para cobrar ou dispensar.
+  const changePlan = async (row, planId) => {
+    const plan = plans.find((p) => p.id === planId);
+    if (!plan) return;
+    const diff = planDiffCents(row.plans?.price_cents ?? 0, plan.price_cents, row.current_period_end);
+    if (!window.confirm(`Mudar ${row.churches?.name} de ${row.plans?.name} para ${plan.name}?\n\nVale agora. A próxima mensalidade será de ${formatPrice(plan.price_cents)}.${
+      diff > 0 ? `\nDiferença sugerida deste mês: ${formatPrice(diff)} (você decide se cobra).` : ''}`)) return;
+    setBusy(true);
+    const { error } = await supabase.functions.invoke('asaas-admin', { body: { action: 'change_plan', church_id: row.church_id, plan_id: planId } });
+    setBusy(false);
+    if (error) return toast.error(await functionError(error));
+    toast.success(`${row.churches?.name} agora está no plano ${plan.name}.`);
+    load();
+  };
+
+  const canChangePlan = (r) => r.status === 'active' && r.asaas_subscription_id && new Date(r.current_period_end) > new Date();
+
   const btn = 'px-2 py-1 rounded-md text-xs font-semibold transition';
 
   return (
@@ -68,6 +107,7 @@ export default function SubscriptionsAdmin() {
               <th className="px-3 py-3">Situação</th>
               <th className="px-3 py-3">Plano</th>
               <th className="px-3 py-3">Membros</th>
+              <th className="px-3 py-3">Cobrança</th>
               <th className="px-3 py-3">Teste até</th>
               <th className="px-3 py-3">Pago até</th>
               <th className="px-3 py-3">Ajustar teste</th>
@@ -80,8 +120,21 @@ export default function SubscriptionsAdmin() {
                 <tr key={r.church_id} className="border-b border-slate-700">
                   <td className="px-3 py-3 text-white font-medium">{r.churches?.name}</td>
                   <td className="px-3 py-3">{STATUS_LABELS[r.status]}</td>
-                  <td className="px-3 py-3">{r.plans?.name ?? '—'}</td>
+                  <td className="px-3 py-3">
+                    {canChangePlan(r) ? (
+                      <select value={r.plan_id ?? ''} disabled={busy} onChange={(e) => changePlan(r, e.target.value)}
+                        aria-label={`Plano de ${r.churches?.name}`}
+                        className="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-white">
+                        {!r.plan_id && <option value="">—</option>}
+                        {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                    ) : (r.plans?.name ?? '—')}
+                  </td>
                   <td className="px-3 py-3">{counts[r.church_id] ?? 0}{r.plans?.member_limit ? ` / ${r.plans.member_limit}` : ''}</td>
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    {docs[r.church_id] ?? '—'}{' '}
+                    <button onClick={() => changeDoc(r)} className="text-xs text-red-400 hover:text-red-300 underline">Corrigir</button>
+                  </td>
                   <td className="px-3 py-3">
                     {formatDate(r.trial_ends_at)}
                     {r.status === 'trialing' && left !== null && (
@@ -105,10 +158,11 @@ export default function SubscriptionsAdmin() {
                 </tr>
               );
             })}
-            {rows.length === 0 && <tr><td colSpan="7" className="px-3 py-6 text-center text-slate-500">Nenhuma igreja.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan="8" className="px-3 py-6 text-center text-slate-500">Nenhuma igreja.</td></tr>}
           </tbody>
         </table>
       </div>
+      <PlanChangesAdmin changes={changes} onDone={load} />
     </div>
   );
 }
