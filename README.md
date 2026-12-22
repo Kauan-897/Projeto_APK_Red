@@ -34,7 +34,7 @@ npm run db:start          # sobe Postgres + Auth + Studio locais e aplica as mig
 ```
 
 O comando mostra a `API URL` e a `anon key` locais: use-as no `.env`.
-O Studio fica em http://localhost:54323.
+O Studio fica em [http://localhost:54323](https://projeto-apk-red.vercel.app).
 
 ```bash
 npm run db:reset          # recria o banco local do zero a partir das migrations
