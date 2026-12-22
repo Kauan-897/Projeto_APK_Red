@@ -4,7 +4,7 @@ import { Check, ExternalLink, Lock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import Sidebar from '../components/Sidebar';
-import { STATUS_LABELS, daysUntil, formatDate, formatPrice } from '../lib/saas';
+import { STATUS_LABELS, daysUntil, formatDate, formatPrice, functionError, planDiffCents } from '../lib/saas';
 import { isValidCpfOrCnpj } from '../lib/documentos';
 import DocumentField from '../components/DocumentField';
 
@@ -19,6 +19,7 @@ export default function SubscriptionPage() {
   const [billing, setBilling] = useState(null);
   const [agreed, setAgreed] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState(null);
+  const [diffs, setDiffs] = useState([]); // diferenças de plano aguardando pagamento
 
   // No celular o formulário fica abaixo dos planos: leva a tela até ele.
   const formRef = useRef(null);
@@ -30,6 +31,10 @@ export default function SubscriptionPage() {
     const { data, error } = await supabase.rpc('my_billing_doc');
     if (error) return toast.error('Não foi possível carregar os dados de cobrança. Recarregue a página.');
     setBilling(data);
+    const { data: open } = await supabase.from('plan_changes')
+      .select('id, charged_cents, invoice_url, plans!plan_changes_to_plan_fkey(name)')
+      .eq('church_id', profile.church_id).eq('status', 'cobrada').order('created_at');
+    setDiffs(open ?? []);
   };
 
   useEffect(() => {
@@ -44,6 +49,7 @@ export default function SubscriptionPage() {
   // Mês já pago: trocar de plano não gera fatura agora.
   const isPaid = access?.status === 'active' && new Date(access.current_period_end) > new Date();
   const isUpgrade = plan && currentPlan && plan.price_cents > currentPlan.price_cents;
+  const diff = isPaid && plan && currentPlan ? planDiffCents(currentPlan.price_cents, plan.price_cents, access.current_period_end) : 0;
   const needsDoc = billing && !billing.locked;
   const canSubmit = plan && billing && (!needsDoc || (isValidCpfOrCnpj(doc) && agreed));
 
@@ -55,10 +61,7 @@ export default function SubscriptionPage() {
       body: { plan_id: selected, ...(needsDoc ? { cpf_cnpj: doc } : {}) },
     });
     setLoading(false);
-    if (error) {
-      const body = await error.context?.json?.().catch(() => null);
-      return toast.error(body?.error ?? error.message);
-    }
+    if (error) return toast.error(await functionError(error));
     if (data?.invoiceUrl) {
       // No celular o navegador pode bloquear a aba nova; o botão "Abrir fatura" fica na tela.
       setInvoiceUrl(data.invoiceUrl);
@@ -106,6 +109,18 @@ export default function SubscriptionPage() {
         </div>
       </div>
 
+      {diffs.map((d) => (
+        <div key={d.id} className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5">
+          <p className="text-sm text-amber-100">
+            Diferença da mudança para o plano {d.plans?.name}: <b>{formatPrice(d.charged_cents)}</b>
+          </p>
+          <a href={d.invoice_url} target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-4 py-2 rounded-lg">
+            <ExternalLink className="w-4 h-4" /> Pagar diferença
+          </a>
+        </div>
+      ))}
+
       <h2 className="text-lg font-semibold text-white mb-4">Planos</h2>
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         {plans.map((p) => {
@@ -148,7 +163,7 @@ export default function SubscriptionPage() {
             </h3>
             <p className="text-slate-400 text-sm">
               {isPaid
-                ? `${plan.member_limit ? `O limite passa a ser de ${plan.member_limit} membros` : 'O limite de membros deixa de existir'} agora mesmo. Nada é cobrado hoje: a próxima fatura, a partir de ${formatDate(access.current_period_end)}, será de ${formatPrice(plan.price_cents)}.`
+                ? `${plan.member_limit ? `O limite passa a ser de ${plan.member_limit} membros` : 'O limite de membros deixa de existir'} agora mesmo. A próxima mensalidade, a partir de ${formatDate(access.current_period_end)}, será de ${formatPrice(plan.price_cents)}.${diff > 0 ? ` Pelos dias que faltam até lá, você pode receber uma fatura separada com a diferença, de cerca de ${formatPrice(diff)}.` : ''}`
                 : `${formatPrice(plan.price_cents)} por mês, por Pix, boleto ou cartão, processado pelo Asaas.`}
             </p>
           </div>
