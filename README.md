@@ -5,6 +5,8 @@ Cada igreja é um *tenant* isolado no mesmo banco.
 
 **Stack:** React 19 + Vite + Tailwind · Supabase (Postgres, Auth, RLS)
 
+**Site publicado:** [projeto-apk-red.vercel.app](https://projeto-apk-red.vercel.app)
+
 ---
 
 ## Começando
@@ -34,7 +36,7 @@ npm run db:start          # sobe Postgres + Auth + Studio locais e aplica as mig
 ```
 
 O comando mostra a `API URL` e a `anon key` locais: use-as no `.env`.
-O Studio fica em [http://localhost:54323](https://projeto-apk-red.vercel.app).
+O Studio fica em [http://localhost:54323](http://localhost:54323).
 
 ```bash
 npm run db:reset          # recria o banco local do zero a partir das migrations
