@@ -19,9 +19,9 @@ export default function DevDashboard() {
   ];
 
   return (
-    <div className="p-8">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-red-500">Dashboard Desenvolvedor</h1>
+    <div className="p-4 md:p-8">
+      <div className="flex flex-wrap gap-4 justify-between items-center mb-8">
+        <h1 className="text-2xl md:text-3xl font-bold text-red-500">Dashboard Desenvolvedor</h1>
         <div className="flex gap-3">
           {profile?.church_id && (
             <button onClick={() => { setArea('igreja'); navigate('/dashboard'); }} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition">Ir para minha igreja</button>
@@ -30,11 +30,11 @@ export default function DevDashboard() {
         </div>
       </div>
       
-      <div className="bg-slate-800 p-6 rounded-xl border border-slate-700">
+      <div className="bg-slate-800 p-4 md:p-6 rounded-xl border border-slate-700">
         <h2 className="text-xl font-semibold mb-4 text-white">Bem-vindo, {profile?.full_name || profile?.email}!</h2>
         <p className="text-slate-400">Você possui privilégios totais no sistema. Selecione uma ação abaixo:</p>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
             {tabs.map(tab => (
               <div 
                 key={tab.id}

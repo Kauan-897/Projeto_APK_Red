@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check } from 'lucide-react';
+import { Check, ExternalLink, Lock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import Sidebar from '../components/Sidebar';
 import { STATUS_LABELS, daysUntil, formatDate, formatPrice } from '../lib/saas';
-import { isValidCpfOrCnpj, maskCpfCnpj, onlyDigits } from '../lib/documentos';
-import { lookupCnpj } from '../lib/brasilapi';
+import { isValidCpfOrCnpj } from '../lib/documentos';
+import DocumentField from '../components/DocumentField';
 
 export default function SubscriptionPage() {
   const { profile, access, refreshProfile } = useAuth();
@@ -15,36 +15,44 @@ export default function SubscriptionPage() {
   const [selected, setSelected] = useState(null);
   const [doc, setDoc] = useState('');
   const [loading, setLoading] = useState(false);
-  // Dados públicos do CNPJ (BrasilAPI) para o pastor confirmar quem será cobrado
-  const [company, setCompany] = useState(null);
-  const [lookingUp, setLookingUp] = useState(false);
+  // Documento de cobrança: { locked, masked }. Depois de definido, não muda pelo app.
+  const [billing, setBilling] = useState(null);
+  const [agreed, setAgreed] = useState(false);
+  const [invoiceUrl, setInvoiceUrl] = useState(null);
 
-  const docValid = isValidCpfOrCnpj(doc);
+  // No celular o formulário fica abaixo dos planos: leva a tela até ele.
+  const formRef = useRef(null);
+  useEffect(() => {
+    if (selected) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [selected]);
 
-  const handleDocChange = async (e) => {
-    const masked = maskCpfCnpj(e.target.value);
-    setDoc(masked);
-    setCompany(null);
-    const digits = onlyDigits(masked);
-    if (digits.length === 14 && isValidCpfOrCnpj(digits)) {
-      setLookingUp(true);
-      setCompany((await lookupCnpj(digits)) ?? { notFound: true });
-      setLookingUp(false);
-    }
+  const loadBilling = async () => {
+    const { data, error } = await supabase.rpc('my_billing_doc');
+    if (error) return toast.error('Não foi possível carregar os dados de cobrança. Recarregue a página.');
+    setBilling(data);
   };
 
   useEffect(() => {
     refreshProfile();
     supabase.from('plans').select('*').eq('active', true).order('sort_order').then(({ data }) => setPlans(data ?? []));
+    if (canManage) loadBilling();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- carrega uma vez ao abrir a página
   }, []);
 
+  const plan = plans.find((p) => p.id === selected);
+  const currentPlan = plans.find((p) => p.id === access?.plan_id);
+  // Mês já pago: trocar de plano não gera fatura agora.
+  const isPaid = access?.status === 'active' && new Date(access.current_period_end) > new Date();
+  const isUpgrade = plan && currentPlan && plan.price_cents > currentPlan.price_cents;
+  const needsDoc = billing && !billing.locked;
+  const canSubmit = plan && billing && (!needsDoc || (isValidCpfOrCnpj(doc) && agreed));
+
   const handleCheckout = async (e) => {
     e.preventDefault();
-    if (!docValid) return toast.error('CPF ou CNPJ inválido. Confira os números.');
+    if (!canSubmit) return;
     setLoading(true);
     const { data, error } = await supabase.functions.invoke('asaas-checkout', {
-      body: { plan_id: selected, cpf_cnpj: doc },
+      body: { plan_id: selected, ...(needsDoc ? { cpf_cnpj: doc } : {}) },
     });
     setLoading(false);
     if (error) {
@@ -52,11 +60,15 @@ export default function SubscriptionPage() {
       return toast.error(body?.error ?? error.message);
     }
     if (data?.invoiceUrl) {
+      // No celular o navegador pode bloquear a aba nova; o botão "Abrir fatura" fica na tela.
+      setInvoiceUrl(data.invoiceUrl);
       window.open(data.invoiceUrl, '_blank', 'noopener');
-      toast.success('Fatura aberta em outra aba. Após o pagamento, a assinatura é ativada automaticamente.');
+      toast.success('Fatura pronta! Após o pagamento, a assinatura é ativada automaticamente.');
     } else {
-      toast.success('Plano atualizado!');
+      toast.success(`Agora sua igreja está no plano ${plan.name}.`);
     }
+    setSelected(null);
+    loadBilling();
     refreshProfile();
   };
 
@@ -67,7 +79,7 @@ export default function SubscriptionPage() {
     <Sidebar>
       <h1 className="text-2xl font-bold text-white mb-6">Assinatura</h1>
 
-      <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-6 mb-8 grid sm:grid-cols-4 gap-6">
+      <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-5 md:p-6 mb-8 grid grid-cols-2 lg:grid-cols-4 gap-6">
         <div>
           <p className="text-xs uppercase text-slate-500 font-semibold">Situação</p>
           <p className={`text-lg font-bold ${access?.has_access ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -95,7 +107,7 @@ export default function SubscriptionPage() {
       </div>
 
       <h2 className="text-lg font-semibold text-white mb-4">Planos</h2>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         {plans.map((p) => {
           const tooSmall = p.member_limit !== null && members > p.member_limit;
           const current = access?.plan_id === p.id;
@@ -103,9 +115,9 @@ export default function SubscriptionPage() {
             <button
               key={p.id}
               type="button"
-              disabled={!canManage || tooSmall}
-              onClick={() => setSelected(p.id)}
-              className={`text-left p-5 rounded-2xl border transition disabled:opacity-40 disabled:cursor-not-allowed
+              disabled={!canManage || tooSmall || (current && isPaid)}
+              onClick={() => { setSelected(p.id); setInvoiceUrl(null); }}
+              className={`text-left p-5 rounded-2xl border transition disabled:cursor-not-allowed ${tooSmall ? 'opacity-40' : ''}
                 ${selected === p.id ? 'border-red-500 bg-red-500/10' : 'border-slate-700 bg-slate-800/60 hover:border-slate-500'}`}
             >
               <p className="text-white font-bold text-lg flex items-center gap-2">
@@ -119,38 +131,49 @@ export default function SubscriptionPage() {
         })}
       </div>
 
-      {canManage ? (
-        selected && (
-          <form onSubmit={handleCheckout} className="bg-slate-800/60 border border-slate-700 rounded-2xl p-6 flex flex-wrap items-end gap-4 max-w-2xl">
-            <label className="grid gap-1 text-xs text-slate-400 font-semibold uppercase flex-1 min-w-[220px]">CPF ou CNPJ do responsável pela cobrança
-              <input className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-red-500"
-                value={doc} onChange={handleDocChange} placeholder="000.000.000-00 ou 00.000.000/0001-00" inputMode="numeric" required />
-              {doc && onlyDigits(doc).length >= 11 && !docValid && (
-                <span className="normal-case font-normal text-red-400">Número inválido — confira os dígitos.</span>
-              )}
-            </label>
-            <button disabled={loading || !docValid} className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2 rounded-lg transition disabled:opacity-50">
-              <Check className="w-4 h-4" /> {loading ? 'Gerando fatura...' : 'Assinar e pagar'}
-            </button>
-            {lookingUp && <p className="text-xs text-slate-400 w-full">Consultando CNPJ na Receita Federal...</p>}
-            {company && !company.notFound && !company.unavailable && (
-              <div className="w-full rounded-lg border border-slate-600 bg-slate-900/60 px-4 py-3 text-sm">
-                <p className="text-white font-semibold">{company.razaoSocial}</p>
-                <p className="text-slate-400">
-                  {[company.nomeFantasia, company.cidade].filter(Boolean).join(' · ')}
-                  {company.situacao && (
-                    <span className={company.situacao === 'ATIVA' ? 'text-emerald-400' : 'text-amber-400'}> · Situação: {company.situacao}</span>
-                  )}
-                </p>
-              </div>
-            )}
-            {company?.notFound && <p className="text-xs text-amber-400 w-full">Não encontramos este CNPJ na Receita. Confira o número antes de assinar.</p>}
-            {company?.unavailable && <p className="text-xs text-slate-400 w-full">Não foi possível consultar a Receita agora. Você pode assinar mesmo assim.</p>}
-            <p className="text-xs text-slate-500 w-full">Pagamento mensal por Pix, boleto ou cartão, processado pelo Asaas.</p>
-          </form>
-        )
-      ) : (
-        <p className="text-slate-400 text-sm">Somente o pastor ou administrador da igreja pode contratar ou trocar o plano.</p>
+      {invoiceUrl && (
+        <a href={invoiceUrl} target="_blank" rel="noopener noreferrer"
+          className="mb-6 inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-5 py-3 rounded-lg">
+          <ExternalLink className="w-4 h-4" /> Abrir fatura
+        </a>
+      )}
+
+      {!canManage && <p className="text-slate-400 text-sm">Somente o pastor ou administrador da igreja pode contratar ou trocar o plano.</p>}
+
+      {canManage && plan && (
+        <form ref={formRef} onSubmit={handleCheckout} className="bg-slate-800/60 border border-slate-700 rounded-2xl p-5 md:p-6 grid gap-4 max-w-2xl">
+          <div>
+            <h3 className="text-white font-bold text-lg">
+              {isPaid ? `${isUpgrade ? 'Fazer upgrade' : 'Mudar'} para o ${plan.name}` : `Assinar o ${plan.name}`}
+            </h3>
+            <p className="text-slate-400 text-sm">
+              {isPaid
+                ? `${plan.member_limit ? `O limite passa a ser de ${plan.member_limit} membros` : 'O limite de membros deixa de existir'} agora mesmo. Nada é cobrado hoje: a próxima fatura, a partir de ${formatDate(access.current_period_end)}, será de ${formatPrice(plan.price_cents)}.`
+                : `${formatPrice(plan.price_cents)} por mês, por Pix, boleto ou cartão, processado pelo Asaas.`}
+            </p>
+          </div>
+
+          {billing?.locked && (
+            <p className="flex items-start gap-2 text-sm text-slate-300 bg-slate-900/60 border border-slate-700 rounded-lg px-4 py-3">
+              <Lock className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" />
+              <span>Cobrança em nome de <b className="text-white">{billing.masked ?? 'quem fez a primeira assinatura'}</b>. Por segurança, este documento não pode ser trocado aqui. Para corrigir, fale com o suporte.</span>
+            </p>
+          )}
+
+          {needsDoc && (
+            <>
+              <DocumentField label="CNPJ da igreja (ou CPF do responsável)" value={doc} onChange={setDoc} required />
+              <label className="flex items-start gap-3 text-sm text-slate-300 cursor-pointer">
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-red-600" />
+                <span>Sou o titular ou represento o dono deste documento e autorizo a cobrança. Sei que ele ficará fixo para esta igreja.</span>
+              </label>
+            </>
+          )}
+
+          <button disabled={loading || !canSubmit} className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-3 rounded-lg transition disabled:opacity-50 sm:justify-self-start">
+            <Check className="w-4 h-4" /> {loading ? 'Aguarde...' : isPaid ? (isUpgrade ? 'Confirmar upgrade' : 'Confirmar mudança') : 'Assinar e pagar'}
+          </button>
+        </form>
       )}
     </Sidebar>
   );

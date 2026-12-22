@@ -3,7 +3,18 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-slate-900 text-slate-100;
+  }
+}
+
+/* No celular, campos com letra menor que 16px fazem o iPhone dar zoom ao tocar. */
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px !important;
   }
 }

@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import { Church, Ticket, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
+import DocumentField from '../components/DocumentField';
+import { isValidCpfOrCnpj } from '../lib/documentos';
 import { clearPendingInvite, getPendingInvite } from '../lib/saas';
 
 // Primeira tela de quem tem conta mas ainda não pertence a uma igreja.
@@ -12,6 +14,7 @@ export default function Onboarding() {
   const { profile, refreshProfile, logout } = useAuth();
   const [mode, setMode] = useState(getPendingInvite() ? 'convite' : null);
   const [churchName, setChurchName] = useState('');
+  const [doc, setDoc] = useState('');
   const [code, setCode] = useState(getPendingInvite() ?? '');
   const [loading, setLoading] = useState(false);
 
@@ -24,10 +27,18 @@ export default function Onboarding() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (doc && !isValidCpfOrCnpj(doc)) return toast.error('CPF ou CNPJ inválido. Confira os números ou deixe em branco.');
     setLoading(true);
     const { error } = await supabase.rpc('create_church', { church_name: churchName });
+    if (error) {
+      setLoading(false);
+      return toast.error(error.message);
+    }
+    if (doc) {
+      const { error: docError } = await supabase.rpc('set_my_billing_doc', { new_doc: doc });
+      if (docError) toast.error('A igreja foi criada, mas o CNPJ não foi salvo. Você poderá informá-lo ao assinar.');
+    }
     setLoading(false);
-    if (error) return toast.error(error.message);
     finish('Igreja criada! Você tem 14 dias de teste grátis.');
   };
 
@@ -81,6 +92,8 @@ export default function Onboarding() {
           <form onSubmit={handleCreate} className="bg-slate-900/80 border border-slate-700 rounded-2xl p-6 grid gap-4">
             <label className="text-sm font-semibold text-slate-300">Nome da igreja</label>
             <input className={input} value={churchName} onChange={(e) => setChurchName(e.target.value)} placeholder="ex.: Igreja Batista Central" minLength={3} required autoFocus />
+            <DocumentField label="CNPJ da igreja (opcional)" value={doc} onChange={setDoc} />
+            <p className="text-xs text-slate-500">Se informado, será usado em todas as cobranças e não poderá ser trocado depois. Sem CNPJ, você informa o documento ao assinar um plano.</p>
             <p className="text-xs text-slate-500">Você será o pastor (administrador) da igreja e poderá convidar os membros em seguida.</p>
             <button disabled={loading} className="bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-lg transition disabled:opacity-50">
               {loading ? 'Criando...' : 'Criar igreja e começar o teste'}
