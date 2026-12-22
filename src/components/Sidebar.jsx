@@ -47,7 +47,7 @@ export default function Sidebar({ children }) {
     { name: 'Membros', path: '/membros', icon: Users },
     { name: 'Escalas', path: '/escalas', icon: CalendarClock },
     { name: 'Pequenos Grupos', icon: UsersRound, soon: true },
-    { name: 'Vídeos', icon: Video, soon: true },
+    { name: 'Vídeos', path: '/videos', icon: Video },
     { name: 'Notificações', path: '/notificacoes', icon: Bell, badge: unread > 0 ? unreadLabel : null },
     canInvite && { name: 'Convites', path: '/convites', icon: UserPlus },
     { name: isChurchAdmin ? 'Assinatura' : 'Plano da igreja', path: '/assinatura', icon: CreditCard },
