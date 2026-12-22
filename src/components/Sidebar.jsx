@@ -16,9 +16,11 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import AccessBanner from './AccessBanner';
+import { useNotifications } from '../hooks/useNotifications';
 
 export default function Sidebar({ children }) {
   const { logout, profile } = useAuth();
+  const { unread } = useNotifications({ limit: 1 });
   const isChurchAdmin = ['pastor', 'admin'].includes(profile?.role);
   const canInvite = ['pastor', 'admin', 'supervisor', 'lider_homem', 'lider_mulher'].includes(profile?.role);
 
@@ -30,7 +32,7 @@ export default function Sidebar({ children }) {
     { name: 'Escalas', path: '/escalas', icon: CalendarClock },
     { name: 'Pequenos Grupos', path: '#!pgs', icon: UsersRound },
     { name: 'Vídeos', path: '#!videos', icon: Video },
-    { name: 'Notificações', path: '#!notificacoes', icon: Bell, badge: 5 },
+    { name: 'Notificações', path: '/notificacoes', icon: Bell, badge: unread > 0 ? (unread > 99 ? '99+' : unread) : null },
     canInvite && { name: 'Convites', path: '/convites', icon: UserPlus },
     { name: isChurchAdmin ? 'Assinatura' : 'Plano da igreja', path: '/assinatura', icon: CreditCard },
     { name: 'Meus dados', path: '/meus-dados', icon: UserCircle },

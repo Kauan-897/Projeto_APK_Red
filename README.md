@@ -141,6 +141,31 @@ advogado para revisar os textos. Ao alterar um texto, atualize a versão no arqu
 
 ---
 
+## Notificações
+
+Central de avisos dentro do app (sino no menu, atualizado em tempo real), gerados pelo banco:
+
+- **Escalas:** membro escalado, voluntário aprovado; a liderança é avisada de voluntários e recusas
+- **Ministérios:** pedido de entrada (para o líder) e aprovação (para o membro)
+- **Eventos:** novo evento para toda a igreja
+- **Lembretes diários às 9h** (pg_cron): evento amanhã, escala amanhã, teste grátis acabando
+- Avisos lidos há mais de 90 dias são apagados automaticamente
+
+Cada notificação é uma linha em `public.notifications`: é a base para enviar também por e-mail
+ou push no futuro.
+
+---
+
+## Recuperação de senha
+
+"Esqueci minha senha" envia um link para `/redefinir-senha`. Em produção, cadastre a URL do site
+em *Supabase → Authentication → URL Configuration → Redirect URLs* (ex.: `https://seu-site.com/**`).
+
+Para usar o app local com o banco de produção, crie `.env.producao.local` com a URL e a anon key
+de produção e rode `npm run dev:producao`.
+
+---
+
 ## Fluxo de trabalho da equipe
 
 - Nunca commite direto na `main`: crie uma branch (`feat/...`, `fix/...`) e abra um Pull Request.

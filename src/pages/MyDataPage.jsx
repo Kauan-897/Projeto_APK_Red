@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Download, LogOut, Trash2, Plus, X, ShieldCheck } from 'lucide-react';
+import { Download, LogOut, Trash2, Plus, X, ShieldCheck, KeyRound } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import Sidebar from '../components/Sidebar';
@@ -25,6 +25,7 @@ const card = 'bg-slate-800/60 border border-slate-700 rounded-2xl p-6 mb-6';
 // Direitos do titular (LGPD art. 18): ver, corrigir, baixar, revogar, sair e excluir.
 export default function MyDataPage() {
   const { profile, consents, refreshProfile, logout } = useAuth();
+  const navigate = useNavigate();
   const isChurchAdmin = ['pastor', 'admin'].includes(profile?.role);
 
   const [form, setForm] = useState({});
@@ -121,8 +122,12 @@ export default function MyDataPage() {
   };
 
   const exportData = async () => {
-    const { data, error } = await supabase.rpc('export_my_data');
+    const [{ data, error }, { data: notificacoes }] = await Promise.all([
+      supabase.rpc('export_my_data'),
+      supabase.rpc('export_my_notifications'),
+    ]);
     if (error) return toast.error(error.message);
+    data.notificacoes = notificacoes ?? [];
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -216,7 +221,13 @@ export default function MyDataPage() {
           </label>
         </div>
         <p className="text-xs text-slate-500 mt-3">Só você e a liderança da sua igreja veem estes dados. Os demais membros veem apenas nome, foto e cargo.</p>
-        <button className="mt-4 bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2 rounded-lg">Salvar</button>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button className="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2 rounded-lg">Salvar</button>
+          <button type="button" onClick={() => navigate('/redefinir-senha')}
+            className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-lg">
+            <KeyRound className="w-4 h-4" /> Alterar senha
+          </button>
+        </div>
       </form>
 
       {/* ------------------------------------------------ filhos (art. 14) */}

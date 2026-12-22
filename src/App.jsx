@@ -21,6 +21,7 @@ import ProfileStatus from './components/ProfileStatus';
 import { getArea, setArea } from './lib/area';
 import MyDataPage from './pages/MyDataPage';
 import LegalPage from './pages/LegalPage';
+import NotificationsPage from './pages/NotificationsPage';
 import ConsentGate from './components/ConsentGate';
 
 const ProtectedRoute = ({ children, allowedRoles, allowNoChurch = false }) => {
@@ -89,6 +90,7 @@ function AppRoutes() {
       <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
       <Route path="/termos" element={<LegalPage doc="termos" />} />
       <Route path="/privacidade" element={<LegalPage doc="privacidade" />} />
+      <Route path="/notificacoes" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/meus-dados" element={<ProtectedRoute allowNoChurch><MyDataPage /></ProtectedRoute>} />
       <Route path="/bem-vindo" element={<OnboardingRoute />} />
       <Route path="/convites" element={<ProtectedRoute allowedRoles={['pastor', 'admin', 'supervisor', 'lider_homem', 'lider_mulher']}><InvitesPage /></ProtectedRoute>} />
