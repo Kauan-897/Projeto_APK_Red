@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
+import ConfirmEmail from '../components/ConfirmEmail';
 
 function Login() {
   const [searchParams] = useSearchParams();
@@ -12,6 +13,8 @@ function Login() {
   const [fullName, setFullName] = useState('');
   const [gender, setGender] = useState('');
   const [loading, setLoading] = useState(false);
+  // Conta à espera da confirmação do e-mail: { email, justSent }
+  const [confirming, setConfirming] = useState(null);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -22,7 +25,9 @@ function Login() {
     });
     
     if (error) {
-      if (error.message.includes('Invalid login credentials')) {
+      if (error.code === 'email_not_confirmed') {
+        setConfirming({ email, justSent: false });
+      } else if (error.message.includes('Invalid login credentials')) {
         toast.error('Credenciais inválidas. Verifique seu e-mail e senha.');
       } else {
         toast.error(error.message);
@@ -43,7 +48,7 @@ function Login() {
     }
 
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -60,9 +65,13 @@ function Login() {
       } else {
         toast.error(error.message);
       }
+    } else if (data.user?.identities?.length === 0) {
+      // Com a confirmação ligada, o Supabase não devolve erro para e-mail já cadastrado.
+      toast.error('Este e-mail já está registrado em nosso sistema.');
+    } else if (!data.session) {
+      setConfirming({ email, justSent: true });
     } else {
-      toast.success('Conta criada! Se pedirmos confirmação, verifique seu e-mail; depois é só entrar.');
-      setIsLogin(true);
+      toast.success('Conta criada!');
     }
     setLoading(false);
   };
@@ -95,6 +104,9 @@ function Login() {
         <h1 className="text-3xl font-bold mb-1 text-white tracking-tight">Igreja Digital</h1>
         <p className="text-red-200/60 font-medium mb-8 text-sm">Sistema de Gestão</p>
 
+        {confirming ? (
+          <ConfirmEmail {...confirming} onBack={() => { setConfirming(null); setIsLogin(true); }} />
+        ) : (<>
         <div className="flex bg-slate-950/50 rounded-xl mb-8 p-1 shadow-inner border border-white/5">
           <button 
             type="button"
@@ -206,6 +218,7 @@ function Login() {
             Esqueci minha senha
           </div>
         )}
+        </>)}
 
         <p className="mt-6 text-xs text-slate-500">
           <Link to="/termos" className="hover:text-white">Termos de Uso</Link>

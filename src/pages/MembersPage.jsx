@@ -275,15 +275,15 @@ export default function MembersPage() {
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                {filteredMembers.map(member => (
                  <div key={member.id} className="bg-slate-800 border border-slate-700 rounded-xl p-5 hover:border-slate-500 transition cursor-pointer flex items-center justify-between group">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
                        <div className="w-12 h-12 rounded-full bg-slate-700 border-2 border-slate-600 flex items-center justify-center overflow-hidden shrink-0">{member.avatar_url ? <img src={member.avatar_url} className="w-full h-full object-cover" /> : <span className="text-lg font-bold text-slate-400">{member.full_name?.charAt(0).toUpperCase()}</span>}</div>
-                       <div>
-                          <h4 className="font-bold text-white text-sm line-clamp-1">{member.full_name}</h4>
-                          <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">{member.email}</p>
+                       <div className="min-w-0">
+                          <h4 className="font-bold text-white text-sm line-clamp-1 break-words">{member.full_name}</h4>
+                          <p className="text-xs text-slate-400 mt-0.5 break-all">{member.email}</p>
                           <div className="mt-2">{getRoleBadge(member.role)}</div>
                        </div>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-slate-600 group-hover:text-slate-300 transition" />
+                    <ChevronRight className="w-5 h-5 shrink-0 text-slate-600 group-hover:text-slate-300 transition" />
                  </div>
                ))}
              </div>

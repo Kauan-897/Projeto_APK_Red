@@ -30,8 +30,8 @@ export default function Sidebar({ children }) {
     { name: 'Eventos', path: '/eventos', icon: CalendarDays },
     { name: 'Membros', path: '/membros', icon: Users },
     { name: 'Escalas', path: '/escalas', icon: CalendarClock },
-    { name: 'Pequenos Grupos', path: '#!pgs', icon: UsersRound },
-    { name: 'Vídeos', path: '#!videos', icon: Video },
+    { name: 'Pequenos Grupos', icon: UsersRound, soon: true },
+    { name: 'Vídeos', icon: Video, soon: true },
     { name: 'Notificações', path: '/notificacoes', icon: Bell, badge: unread > 0 ? (unread > 99 ? '99+' : unread) : null },
     canInvite && { name: 'Convites', path: '/convites', icon: UserPlus },
     { name: isChurchAdmin ? 'Assinatura' : 'Plano da igreja', path: '/assinatura', icon: CreditCard },
@@ -56,13 +56,19 @@ export default function Sidebar({ children }) {
 
           {/* Navegação */}
           <nav className="flex flex-col gap-2">
-            {menuItems.map((item, index) => (
+            {menuItems.map((item) => item.soon ? (
+              <div key={item.name} aria-disabled="true" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 cursor-default">
+                <item.icon className="w-5 h-5" />
+                <span className="font-medium text-sm">{item.name}</span>
+                <span className="ml-auto bg-slate-700 text-slate-300 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap">Em breve</span>
+              </div>
+            ) : (
               <NavLink
-                key={index}
+                key={item.name}
                 to={item.path}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
-                    isActive && !item.path.startsWith('#')
+                    isActive
                       ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
                       : 'hover:bg-slate-800 hover:text-white'
                   }`
