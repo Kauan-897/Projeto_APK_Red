@@ -2,7 +2,7 @@
 -- Rodar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(29);
 
 -- ------------------------------------------------------------------ helpers
 create function pg_temp.signup(uid uuid, mail text) returns void language sql as $$
@@ -141,6 +141,11 @@ select pg_temp.logout();
 select pg_temp.login('a1111111-0000-0000-0000-000000000001');
 select lives_ok($$ insert into public.events (church_id, title, date, time) values (public.my_church_id(), 'Z', current_date, '10:00') $$,
   'teste estendido libera gravação de novo');
+
+select results_eq(
+  $$select member_limit from public.plans where id in ('essencial','crescimento','expansao','ilimitado') order by sort_order$$,
+  $$values (50), (150), (400), (null::int)$$,
+  'limites de membros dos planos');
 
 select * from finish();
 rollback;
