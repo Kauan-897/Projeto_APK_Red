@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import Sidebar from '../components/Sidebar';
-import { Users, CalendarDays, Video, TrendingUp, Calendar as CalendarIcon, FileText, Plus, Trash2, PieChart, Activity, UserPlus } from 'lucide-react';
+import { Users, CalendarDays, Video, TrendingUp, Calendar as CalendarIcon, FileText, Plus, Trash2, PieChart, Activity, UserPlus, Play } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function UserDashboard() {
@@ -19,7 +19,6 @@ export default function UserDashboard() {
   const [recentActivities, setRecentActivities] = useState([]);
   const [latestVideo, setLatestVideo] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [showVideoModal, setShowVideoModal] = useState(false);
 
   // Funcionalidades do Dashboard Ref
   const [demographics, setDemographics] = useState({ males: 0, females: 0, ageGroups: {} });
@@ -137,17 +136,6 @@ export default function UserDashboard() {
   const handleDeleteNote = async (id) => {
      await supabase.from('personal_notes').delete().eq('id', id);
      setPersonalNotes(personalNotes.filter(n => n.id !== id));
-  };
-
-  const handleOpenVideo = () => {
-    if (latestVideo?.url) {
-      setShowVideoModal(true);
-    }
-  };
-
-  const confirmOpenVideo = () => {
-    setShowVideoModal(false);
-    window.open(latestVideo.url, '_blank');
   };
 
   const formatTimeAgo = (date) => {
@@ -381,55 +369,29 @@ export default function UserDashboard() {
              </div>
           </div>
 
-          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700/50 shadow-lg hidden lg:block">
-             <div className="flex items-center gap-2 mb-4">
-               <h3 className="text-xl font-bold text-white text-wrap break-words line-clamp-1">{latestVideo?.title || 'Dica / Tutorial'}</h3>
-               {latestVideo && <span className="inline-block bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase shrink-0">Útil</span>}
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700/50 shadow-lg">
+             <div className="flex items-center justify-between gap-2 mb-4">
+               <h3 className="text-xl font-bold text-white">Último vídeo</h3>
+               <Link to="/videos" className="text-sm text-red-400 hover:text-red-300 shrink-0">Ver todos</Link>
              </div>
              {latestVideo ? (
-                <div className="relative rounded-xl overflow-hidden cursor-pointer group w-full h-32 bg-slate-900/80 border border-slate-700" onClick={handleOpenVideo}>
-                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/20 z-10 transition-all duration-300">
-                        <div className="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 shadow-red-500/40 transition-transform">
-                           <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-1"></div>
-                        </div>
-                     </div>
-                     <img src="https://images.unsplash.com/photo-1438232992991-995b7058bbb3?q=80&w=600&auto=format&fit=crop" alt="Thumbnail" className="object-cover w-full h-full opacity-60 group-hover:opacity-80 transition-opacity" />
-                </div>
+                <Link to={`/videos?assistir=${latestVideo.id}`} className="group block">
+                   <span className="h-32 rounded-xl border border-slate-700 bg-gradient-to-br from-red-950 via-slate-900 to-slate-800 flex items-center justify-center">
+                      <span className="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                         <Play className="w-5 h-5 text-white fill-white ml-0.5" />
+                      </span>
+                   </span>
+                   <span className="block mt-3 text-white font-medium line-clamp-2 break-words">{latestVideo.title}</span>
+                </Link>
              ) : (
                 <div className="w-full h-32 bg-slate-900/80 border border-slate-700 rounded-xl flex items-center justify-center">
-                   <p className="text-slate-500 text-sm">Nenhum vídeo salvo.</p>
+                   <p className="text-slate-500 text-sm">Nenhum vídeo publicado.</p>
                 </div>
              )}
           </div>
 
         </div>
       </div>
-
-      {/* Modal / Popup de Confirmação Flutuante */}
-      {showVideoModal && latestVideo && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in">
-           <div className="bg-slate-800 p-6 rounded-2xl shadow-xl max-w-sm w-full border border-slate-700 m-4">
-              <h3 className="text-xl font-bold text-white mb-2">Abrir Vídeo</h3>
-              <p className="text-slate-300 text-sm mb-6">
-                Deseja ser redirecionado para assistir ao vídeo <strong>{latestVideo.title}</strong> no {latestVideo.platform || 'navegador'}?
-              </p>
-              <div className="flex gap-3 justify-end">
-                 <button 
-                  onClick={() => setShowVideoModal(false)}
-                  className="px-4 py-2 rounded-lg text-slate-300 hover:bg-slate-700 font-medium transition"
-                 >
-                   Cancelar
-                 </button>
-                 <button 
-                  onClick={confirmOpenVideo}
-                  className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-500 font-medium shadow-lg shadow-red-500/20 transition flex items-center gap-2"
-                 >
-                   Assistir Agora
-                 </button>
-              </div>
-           </div>
-        </div>
-      )}
 
     </Sidebar>
   );

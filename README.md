@@ -102,6 +102,8 @@ update public.profiles set role = 'desenvolvedor' where email = 'pessoa@exemplo.
 - **Membros entram só por convite:** pastor/admin geram links em **Convites** (cargo, número de usos e validade).
   Supervisor gera convites só de membro.
 - **Planos por faixa de membros** na tabela `plans` (preços em centavos, editáveis sem deploy).
+- **Vídeos** (`/videos`): a liderança publica links https; YouTube e Vimeo tocam dentro do app, os demais abrem em outra aba.
+  Nada é carregado desses sites antes de a pessoa tocar em assistir.
 - **Sem acesso** (teste vencido, pagamento atrasado há mais de 7 dias ou cancelada), a igreja fica em
   **modo somente leitura**: vê tudo, não grava nada.
 - **Admin da plataforma:** no dashboard, em *Assinaturas e Testes*, estende/encurta o teste de cada igreja, libera como cortesia, troca o plano de quem está com o mês pago e cobra (ou dispensa) a diferença.
@@ -150,6 +152,7 @@ Central de avisos dentro do app (sino no menu, atualizado em tempo real), gerado
 - **Escalas:** membro escalado, voluntário aprovado; a liderança é avisada de voluntários e recusas
 - **Ministérios:** pedido de entrada (para o líder) e aprovação (para o membro)
 - **Eventos:** novo evento para toda a igreja
+- **Vídeos:** novo vídeo para toda a igreja
 - **Lembretes diários às 9h** (pg_cron): evento amanhã, escala amanhã, teste grátis acabando
 - Avisos lidos há mais de 90 dias são apagados automaticamente
 

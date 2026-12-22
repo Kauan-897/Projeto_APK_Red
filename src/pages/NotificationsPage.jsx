@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Users, X } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Users, Video, X } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import { useNotifications } from '../hooks/useNotifications';
 
@@ -15,6 +15,8 @@ const ICONS = {
   ministerio_pedido: Users,
   ministerio_aprovado: Users,
   teste_acabando: CreditCard,
+  diferenca_plano: CreditCard,
+  video_novo: Video,
 };
 
 const timeAgo = (iso) => {
