@@ -122,12 +122,15 @@ export default function MyDataPage() {
   };
 
   const exportData = async () => {
-    const [{ data, error }, { data: notificacoes }] = await Promise.all([
+    const [{ data, error }, { data: notificacoes, error: e2 }, { data: grupos, error: e3 }] = await Promise.all([
       supabase.rpc('export_my_data'),
       supabase.rpc('export_my_notifications'),
+      supabase.rpc('export_my_groups'),
     ]);
-    if (error) return toast.error(error.message);
+    const failed = error ?? e2 ?? e3; // arquivo incompleto não serve
+    if (failed) return toast.error(failed.message);
     data.notificacoes = notificacoes ?? [];
+    data.pequenos_grupos = grupos;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -139,7 +142,7 @@ export default function MyDataPage() {
   };
 
   const leaveChurch = async () => {
-    if (!window.confirm(`Sair de ${church?.name}? Seus ministérios, escalas, presenças e anotações nesta igreja serão apagados.`)) return;
+    if (!window.confirm(`Sair de ${church?.name}? Seus ministérios, grupos, escalas, presenças e anotações nesta igreja serão apagados.`)) return;
     const { error } = await supabase.rpc('leave_church');
     if (error) return toast.error(error.message);
     toast.success('Você saiu da igreja.');

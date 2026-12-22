@@ -79,7 +79,11 @@ npx supabase db push
 | `desenvolvedor` | Admin da plataforma (dono do SaaS): vê e gerencia todas as igrejas |
 | `pastor`, `admin` | Administram a própria igreja: filiais, cargos, criação de usuários |
 | `lider_homem`, `lider_mulher`, `supervisor` | Eventos, escalas, ministérios e vídeos da própria igreja |
-| `membro` | Vê os dados da igreja, se voluntaria em escalas, pede entrada em ministérios |
+| `membro` | Vê os dados da igreja, se voluntaria em escalas, pede entrada em ministérios e grupos |
+
+**Pequenos Grupos** (`/grupos`): pastor, admin e supervisor criam grupos e escolhem os líderes; o líder (qualquer membro)
+cuida só do grupo dele: dados, pedidos de entrada e presença. O endereço e os participantes só aparecem para quem é do
+grupo ou cuida dele. As tabelas `small_group*` não têm acesso direto: tudo passa pelas funções da migration.
 
 Regras garantidas **no banco** (RLS + triggers), não só na tela:
 
@@ -153,6 +157,7 @@ Central de avisos dentro do app (sino no menu, atualizado em tempo real), gerado
 - **Ministérios:** pedido de entrada (para o líder) e aprovação (para o membro)
 - **Eventos:** novo evento para toda a igreja
 - **Vídeos:** novo vídeo para toda a igreja
+- **Grupos:** pedido de entrada (líder), aprovação e lembrete na véspera (participantes)
 - **Lembretes diários às 9h** (pg_cron): evento amanhã, escala amanhã, teste grátis acabando
 - Avisos lidos há mais de 90 dias são apagados automaticamente
 
