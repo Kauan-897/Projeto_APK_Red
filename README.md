@@ -120,6 +120,52 @@ Para testar localmente: `npx supabase functions serve --env-file <arquivo-com-as
 
 ---
 
+## LGPD
+
+Pertencer a uma igreja revela convicção religiosa: **dado pessoal sensível** (LGPD art. 5º, II).
+Por isso o app foi desenhado assim:
+
+| Exigência | Como o app cumpre |
+|---|---|
+| Consentimento específico e destacado (art. 11, I) | Tela obrigatória antes de usar o app; sem ela não se cria nem se entra em igreja (garantido no banco) |
+| Registro do consentimento (art. 8º) | Tabela `consents`, só de inclusão, com versão do texto e data |
+| Dados de crianças (art. 14) | Consentimento próprio do responsável; revogar apaga os dados dos filhos |
+| Minimização (art. 6º, III) | Membros veem só nome, foto e cargo uns dos outros; contato e dados pessoais só o titular e a liderança (permissões por coluna) |
+| Direitos do titular (art. 18) | *Meus dados*: corrigir, baixar tudo em JSON, revogar, sair da igreja, excluir a conta |
+| Registro das operações (art. 37) | `audit_log`: cargos, entradas/saídas, exportações, exclusões |
+| Encarregado (art. 41) | Contato do encarregado por igreja, em *Meus dados* |
+
+**Antes de vender:** preencha os dados da empresa em `src/legal/documents.js` e peça a um
+advogado para revisar os textos. Ao alterar um texto, atualize a versão no arquivo **e** em
+`public.legal_versions` (nova migration): todos terão de aceitar de novo.
+
+---
+
+## Notificações
+
+Central de avisos dentro do app (sino no menu, atualizado em tempo real), gerados pelo banco:
+
+- **Escalas:** membro escalado, voluntário aprovado; a liderança é avisada de voluntários e recusas
+- **Ministérios:** pedido de entrada (para o líder) e aprovação (para o membro)
+- **Eventos:** novo evento para toda a igreja
+- **Lembretes diários às 9h** (pg_cron): evento amanhã, escala amanhã, teste grátis acabando
+- Avisos lidos há mais de 90 dias são apagados automaticamente
+
+Cada notificação é uma linha em `public.notifications`: é a base para enviar também por e-mail
+ou push no futuro.
+
+---
+
+## Recuperação de senha
+
+"Esqueci minha senha" envia um link para `/redefinir-senha`. Em produção, cadastre a URL do site
+em *Supabase → Authentication → URL Configuration → Redirect URLs* (ex.: `https://seu-site.com/**`).
+
+Para usar o app local com o banco de produção, crie `.env.producao.local` com a URL e a anon key
+de produção e rode `npm run dev:producao`.
+
+---
+
 ## Fluxo de trabalho da equipe
 
 - Nunca commite direto na `main`: crie uma branch (`feat/...`, `fix/...`) e abra um Pull Request.

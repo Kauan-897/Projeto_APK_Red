@@ -12,7 +12,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:diff": "supabase db diff -f",
-    "db:push": "supabase db push"
+    "db:push": "supabase db push",
+    "dev:producao": "vite --mode producao"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.99.3",
