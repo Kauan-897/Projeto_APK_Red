@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import Sidebar from '../components/Sidebar';
 import { CalendarDays, List, Plus, MapPin, AlignLeft, Clock, X, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { nationalHolidays } from '../lib/brasilapi';
 
 export default function EventsPage() {
   const { profile } = useAuth();
@@ -32,6 +33,19 @@ export default function EventsPage() {
 
   // Calendário Params
   const [currentDate, setCurrentDate] = useState(new Date());
+
+  // Feriados nacionais (BrasilAPI) do ano exibido e do ano escolhido no formulário
+  const [holidays, setHolidays] = useState({});
+  const shownYear = currentDate.getFullYear();
+  const formYear = date ? Number(date.slice(0, 4)) : null;
+  useEffect(() => {
+    const years = [...new Set([shownYear, formYear].filter(Boolean))];
+    Promise.all(years.map(nationalHolidays)).then((lists) => {
+      const map = {};
+      lists.flat().forEach((h) => { map[h.date] = h.name; });
+      setHolidays((prev) => ({ ...prev, ...map }));
+    });
+  }, [shownYear, formYear]);
 
   const fetchEvents = async () => {
     setLoading(true);
@@ -124,6 +138,7 @@ export default function EventsPage() {
         const mStr = String(month + 1).padStart(2, '0');
         const searchDate = `${year}-${mStr}-${dStr}`;
         const dayEvents = events.filter(e => e.date === searchDate);
+        const holiday = holidays[searchDate];
 
         daysInMonthElements.push(
             <div key={d} className="h-28 border border-slate-700/50 bg-slate-800 rounded-lg p-2 overflow-y-auto custom-scrollbar flex flex-col gap-1 transition hover:border-slate-600">
@@ -132,6 +147,11 @@ export default function EventsPage() {
                 }`}>
                     {d}
                 </span>
+                {holiday && (
+                    <div title="Feriado nacional" className="text-[10px] font-semibold px-1.5 py-0.5 rounded truncate bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                        {holiday}
+                    </div>
+                )}
                 {dayEvents.map(evt => (
                     <div 
                       key={evt.id} 
@@ -350,6 +370,7 @@ export default function EventsPage() {
                             <div className="flex flex-col flex-1">
                                 <label className="text-[10px] uppercase font-bold text-slate-500 mb-1">Início (Data)</label>
                                 <input type="date" value={date} onChange={e=>setDate(e.target.value)} required className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm outline-none" />
+                                {holidays[date] && <p className="text-xs text-violet-300 mt-1">Feriado nacional: {holidays[date]}</p>}
                             </div>
                             {!isAllDay && (
                                 <div className="flex flex-col flex-1">

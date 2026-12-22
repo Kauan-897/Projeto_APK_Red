@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import Sidebar from '../components/Sidebar';
 import { STATUS_LABELS, daysUntil, formatDate, formatPrice } from '../lib/saas';
+import { isValidCpfOrCnpj, maskCpfCnpj, onlyDigits } from '../lib/documentos';
+import { lookupCnpj } from '../lib/brasilapi';
 
 export default function SubscriptionPage() {
   const { profile, access, refreshProfile } = useAuth();
@@ -13,6 +15,23 @@ export default function SubscriptionPage() {
   const [selected, setSelected] = useState(null);
   const [doc, setDoc] = useState('');
   const [loading, setLoading] = useState(false);
+  // Dados públicos do CNPJ (BrasilAPI) para o pastor confirmar quem será cobrado
+  const [company, setCompany] = useState(null);
+  const [lookingUp, setLookingUp] = useState(false);
+
+  const docValid = isValidCpfOrCnpj(doc);
+
+  const handleDocChange = async (e) => {
+    const masked = maskCpfCnpj(e.target.value);
+    setDoc(masked);
+    setCompany(null);
+    const digits = onlyDigits(masked);
+    if (digits.length === 14 && isValidCpfOrCnpj(digits)) {
+      setLookingUp(true);
+      setCompany((await lookupCnpj(digits)) ?? { notFound: true });
+      setLookingUp(false);
+    }
+  };
 
   useEffect(() => {
     refreshProfile();
@@ -22,6 +41,7 @@ export default function SubscriptionPage() {
 
   const handleCheckout = async (e) => {
     e.preventDefault();
+    if (!docValid) return toast.error('CPF ou CNPJ inválido. Confira os números.');
     setLoading(true);
     const { data, error } = await supabase.functions.invoke('asaas-checkout', {
       body: { plan_id: selected, cpf_cnpj: doc },
@@ -104,11 +124,28 @@ export default function SubscriptionPage() {
           <form onSubmit={handleCheckout} className="bg-slate-800/60 border border-slate-700 rounded-2xl p-6 flex flex-wrap items-end gap-4 max-w-2xl">
             <label className="grid gap-1 text-xs text-slate-400 font-semibold uppercase flex-1 min-w-[220px]">CPF ou CNPJ do responsável pela cobrança
               <input className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-red-500"
-                value={doc} onChange={(e) => setDoc(e.target.value)} placeholder="00.000.000/0001-00" required />
+                value={doc} onChange={handleDocChange} placeholder="000.000.000-00 ou 00.000.000/0001-00" inputMode="numeric" required />
+              {doc && onlyDigits(doc).length >= 11 && !docValid && (
+                <span className="normal-case font-normal text-red-400">Número inválido — confira os dígitos.</span>
+              )}
             </label>
-            <button disabled={loading} className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2 rounded-lg transition disabled:opacity-50">
+            <button disabled={loading || !docValid} className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2 rounded-lg transition disabled:opacity-50">
               <Check className="w-4 h-4" /> {loading ? 'Gerando fatura...' : 'Assinar e pagar'}
             </button>
+            {lookingUp && <p className="text-xs text-slate-400 w-full">Consultando CNPJ na Receita Federal...</p>}
+            {company && !company.notFound && !company.unavailable && (
+              <div className="w-full rounded-lg border border-slate-600 bg-slate-900/60 px-4 py-3 text-sm">
+                <p className="text-white font-semibold">{company.razaoSocial}</p>
+                <p className="text-slate-400">
+                  {[company.nomeFantasia, company.cidade].filter(Boolean).join(' · ')}
+                  {company.situacao && (
+                    <span className={company.situacao === 'ATIVA' ? 'text-emerald-400' : 'text-amber-400'}> · Situação: {company.situacao}</span>
+                  )}
+                </p>
+              </div>
+            )}
+            {company?.notFound && <p className="text-xs text-amber-400 w-full">Não encontramos este CNPJ na Receita. Confira o número antes de assinar.</p>}
+            {company?.unavailable && <p className="text-xs text-slate-400 w-full">Não foi possível consultar a Receita agora. Você pode assinar mesmo assim.</p>}
             <p className="text-xs text-slate-500 w-full">Pagamento mensal por Pix, boleto ou cartão, processado pelo Asaas.</p>
           </form>
         )

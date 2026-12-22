@@ -10,14 +10,13 @@ export const AuthProvider = ({ children }) => {
   const [profileError, setProfileError] = useState(false);
   // Situação da assinatura da igreja (teste, pago, somente leitura...)
   const [access, setAccess] = useState(null);
+  // Situação dos consentimentos LGPD (termos, dados religiosos, filhos)
+  const [consents, setConsents] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfile = useCallback(async (userId) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
+  const fetchProfile = useCallback(async () => {
+    // Perfil completo só pela função my_profile (minimização de dados, LGPD).
+    const { data, error } = await supabase.rpc('my_profile').single();
 
     if (error) {
       console.error('Erro ao ler o perfil:', error);
@@ -34,6 +33,9 @@ export const AuthProvider = ({ children }) => {
     setProfileError(false);
     setProfile(data);
 
+    const { data: consentData } = await supabase.rpc('consent_status');
+    setConsents(consentData ?? null);
+
     if (data?.church_id) {
       const { data: accessData } = await supabase.rpc('my_church_access');
       setAccess(accessData ?? null);
@@ -47,7 +49,7 @@ export const AuthProvider = ({ children }) => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchProfile(session.user.id);
+        fetchProfile();
       } else {
         setLoading(false);
       }
@@ -57,12 +59,13 @@ export const AuthProvider = ({ children }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
         // setTimeout evita chamar o Supabase dentro do callback de auth (deadlock conhecido)
-        setTimeout(() => fetchProfile(session.user.id), 0);
+        setTimeout(() => fetchProfile(), 0);
       } else {
         setProfile(null);
         setProfileError(false);
         setAccess(null);
         clearArea();
+        setConsents(null);
         setLoading(false);
       }
     });
@@ -73,7 +76,7 @@ export const AuthProvider = ({ children }) => {
   }, [fetchProfile]);
 
   const refreshProfile = useCallback(async () => {
-    if (user) await fetchProfile(user.id);
+    if (user) await fetchProfile();
   }, [user, fetchProfile]);
 
   const logout = async () => {
@@ -85,6 +88,7 @@ export const AuthProvider = ({ children }) => {
     profile,
     profileError,
     access,
+    consents,
     loading,
     logout,
     refreshProfile,
