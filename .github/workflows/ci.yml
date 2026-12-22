@@ -26,7 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Versão fixa (a mesma do package.json): "latest" consulta a API do GitHub e falha por limite de uso
+          version: 3.4.0
       # Sobe um Postgres/Supabase local e aplica todas as migrations do zero
       - run: supabase db start
       - run: supabase db lint --level error
