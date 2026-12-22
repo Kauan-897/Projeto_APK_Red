@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 export default function Profile() {
@@ -29,9 +30,9 @@ export default function Profile() {
             <p className="text-white font-semibold text-lg">{profile?.birth_date || 'Não cadastrado'}</p>
         </div>
         
-        <button className="self-start mt-4 px-6 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white font-medium hover:bg-slate-600 transition">
+        <Link to="/redefinir-senha" className="self-start mt-4 px-6 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white font-medium hover:bg-slate-600 transition">
             Alterar Senha
-        </button>
+        </Link>
       </div>
     </div>
   );

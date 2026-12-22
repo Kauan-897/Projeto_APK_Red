@@ -16,6 +16,7 @@ import Onboarding from './pages/Onboarding';
 import InvitePage from './pages/InvitePage';
 import InvitesPage from './pages/InvitesPage';
 import SubscriptionPage from './pages/SubscriptionPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import ChooseArea from './pages/ChooseArea';
 import ProfileStatus from './components/ProfileStatus';
 import { getArea, setArea } from './lib/area';
@@ -82,6 +83,7 @@ function AppRoutes() {
       <Route path="/" element={<GuestRoute><LandingPage /></GuestRoute>} />
       <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
       <Route path="/convite/:code" element={<InvitePage />} />
+      <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
       <Route path="/bem-vindo" element={<OnboardingRoute />} />
       <Route path="/convites" element={<ProtectedRoute allowedRoles={['pastor', 'admin', 'supervisor', 'lider_homem', 'lider_mulher']}><InvitesPage /></ProtectedRoute>} />
       <Route path="/assinatura" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />

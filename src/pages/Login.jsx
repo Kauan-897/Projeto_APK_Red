@@ -72,7 +72,9 @@ function Login() {
       return toast.error('Digite seu e-mail no campo acima para redefinir a senha.');
     }
     
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/redefinir-senha`,
+    });
     if (error) {
       toast.error('Erro ao enviar e-mail de recuperação: ' + error.message);
     } else {
