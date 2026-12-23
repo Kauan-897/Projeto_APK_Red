@@ -16,7 +16,8 @@ import {
   ShieldCheck,
   Menu,
   X,
-  Download
+  Download,
+  DatabaseBackup
 } from 'lucide-react';
 import AccessBanner from './AccessBanner';
 import { useNotifications } from '../hooks/useNotifications';
@@ -51,6 +52,7 @@ export default function Sidebar({ children }) {
     { name: 'Notificações', path: '/notificacoes', icon: Bell, badge: unread > 0 ? unreadLabel : null },
     canInvite && { name: 'Convites', path: '/convites', icon: UserPlus },
     { name: isChurchAdmin ? 'Assinatura' : 'Plano da igreja', path: '/assinatura', icon: CreditCard },
+    ['pastor', 'admin', 'supervisor'].includes(profile?.role) && { name: 'Backup', path: '/backup', icon: DatabaseBackup },
     { name: 'Meus dados', path: '/meus-dados', icon: UserCircle },
   ].filter(Boolean);
 

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { clearArea } from '../lib/area';
+import { registerDevice } from '../lib/device';
 
 const AuthContext = createContext({});
 
@@ -78,6 +79,12 @@ export const AuthProvider = ({ children }) => {
   const refreshProfile = useCallback(async () => {
     if (user) await fetchProfile();
   }, [user, fetchProfile]);
+
+  // Uma vez por abertura do app: avisa o titular se a conta entrou em um aparelho novo.
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (profileId) registerDevice();
+  }, [profileId]);
 
   const logout = async () => {
     await supabase.auth.signOut();

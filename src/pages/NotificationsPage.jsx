@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Users, UsersRound, Video, X } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, DatabaseBackup, ShieldAlert, Users, UsersRound, Video, X } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import { useNotifications } from '../hooks/useNotifications';
 
@@ -21,6 +21,8 @@ const ICONS = {
   grupo_aprovado: UsersRound,
   grupo_lider: UsersRound,
   lembrete_grupo: UsersRound,
+  lembrete_backup: DatabaseBackup,
+  aparelho_novo: ShieldAlert,
 };
 
 const timeAgo = (iso) => {

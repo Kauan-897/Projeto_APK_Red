@@ -85,6 +85,10 @@ npx supabase db push
 cuida só do grupo dele: dados, pedidos de entrada e presença. O endereço e os participantes só aparecem para quem é do
 grupo ou cuida dele. As tabelas `small_group*` não têm acesso direto: tudo passa pelas funções da migration.
 
+**Backup** (`/backup`): pastor e admin baixam tudo da igreja; supervisor, só eventos, escalas e grupos. O arquivo é um `.zip`
+com um CSV por assunto. O banco exige a senha digitada nos últimos 10 minutos e registra cada download. Módulo novo entra
+como mais uma chave em `church_backup()`. É uma cópia para consulta, não substitui o backup do Supabase.
+
 Regras garantidas **no banco** (RLS + triggers), não só na tela:
 
 - Todo cadastro nasce como `membro`; o cargo enviado pelo navegador é ignorado.
@@ -157,6 +161,8 @@ Central de avisos dentro do app (sino no menu, atualizado em tempo real), gerado
 - **Ministérios:** pedido de entrada (para o líder) e aprovação (para o membro)
 - **Eventos:** novo evento para toda a igreja
 - **Vídeos:** novo vídeo para toda a igreja
+- **Backup:** lembrete semanal ou mensal (pastor, admin e supervisor)
+- **Aparelho novo:** aviso ao titular quando a conta entra em outro navegador
 - **Grupos:** pedido de entrada (líder), aprovação e lembrete na véspera (participantes)
 - **Lembretes diários às 9h** (pg_cron): evento amanhã, escala amanhã, teste grátis acabando
 - Avisos lidos há mais de 90 dias são apagados automaticamente

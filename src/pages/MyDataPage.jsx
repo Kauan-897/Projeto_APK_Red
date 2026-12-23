@@ -17,6 +17,8 @@ const AUDIT_LABELS = {
   dados_exportados: 'Dados exportados',
   conta_excluida: 'Conta excluída',
   encarregado_definido: 'Encarregado definido',
+  backup_baixado: 'Backup baixado',
+  grupo_removido: 'Grupo removido',
 };
 
 const field = 'w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-red-500';
@@ -122,15 +124,17 @@ export default function MyDataPage() {
   };
 
   const exportData = async () => {
-    const [{ data, error }, { data: notificacoes, error: e2 }, { data: grupos, error: e3 }] = await Promise.all([
+    const [{ data, error }, { data: notificacoes, error: e2 }, { data: grupos, error: e3 }, { data: aparelhos, error: e4 }] = await Promise.all([
       supabase.rpc('export_my_data'),
       supabase.rpc('export_my_notifications'),
       supabase.rpc('export_my_groups'),
+      supabase.rpc('export_my_devices'),
     ]);
-    const failed = error ?? e2 ?? e3; // arquivo incompleto não serve
+    const failed = error ?? e2 ?? e3 ?? e4; // arquivo incompleto não serve
     if (failed) return toast.error(failed.message);
     data.notificacoes = notificacoes ?? [];
     data.pequenos_grupos = grupos;
+    data.aparelhos = aparelhos;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -139,6 +143,13 @@ export default function MyDataPage() {
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Arquivo com seus dados baixado.');
+  };
+
+  const leaveOtherDevices = async () => {
+    if (!window.confirm('Sair da sua conta em todos os outros aparelhos?')) return;
+    const { error } = await supabase.auth.signOut({ scope: 'others' });
+    if (error) return toast.error('Não foi possível sair dos outros aparelhos. Tente de novo.');
+    toast.success('Pronto. Os outros aparelhos perdem o acesso em até 1 hora.');
   };
 
   const leaveChurch = async () => {
@@ -229,6 +240,10 @@ export default function MyDataPage() {
           <button type="button" onClick={() => navigate('/redefinir-senha')}
             className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-lg">
             <KeyRound className="w-4 h-4" /> Alterar senha
+          </button>
+          <button type="button" onClick={leaveOtherDevices}
+            className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-lg">
+            <LogOut className="w-4 h-4" /> Sair dos outros aparelhos
           </button>
         </div>
       </form>
