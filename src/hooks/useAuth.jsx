@@ -13,6 +13,8 @@ export const AuthProvider = ({ children }) => {
   const [access, setAccess] = useState(null);
   // Situação dos consentimentos LGPD (termos, dados religiosos, filhos)
   const [consents, setConsents] = useState(null);
+  // Igreja em que o admin da plataforma está em modo suporte
+  const [support, setSupport] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const fetchProfile = useCallback(async () => {
@@ -32,12 +34,20 @@ export const AuthProvider = ({ children }) => {
       return;
     }
     setProfileError(false);
-    setProfile(data);
+    let inSupport = null;
+    if (data?.role === 'desenvolvedor') {
+      const { data: status } = await supabase.rpc('support_status');
+      inSupport = status ?? null;
+    }
+    setSupport(inSupport);
+    // As telas usam profile.church_id; em suporte, ela é a igreja atendida.
+    const current = inSupport ? { ...data, church_id: inSupport.church_id, branch_id: null } : data;
+    setProfile(current);
 
     const { data: consentData } = await supabase.rpc('consent_status');
     setConsents(consentData ?? null);
 
-    if (data?.church_id) {
+    if (current?.church_id) {
       const { data: accessData } = await supabase.rpc('my_church_access');
       setAccess(accessData ?? null);
     } else {
@@ -63,6 +73,7 @@ export const AuthProvider = ({ children }) => {
         setTimeout(() => fetchProfile(), 0);
       } else {
         setProfile(null);
+        setSupport(null);
         setProfileError(false);
         setAccess(null);
         clearArea();
@@ -95,6 +106,7 @@ export const AuthProvider = ({ children }) => {
     profile,
     profileError,
     access,
+    support,
     consents,
     loading,
     logout,

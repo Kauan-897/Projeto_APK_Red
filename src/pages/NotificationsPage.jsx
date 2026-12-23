@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, DatabaseBackup, ShieldAlert, Users, UsersRound, Video, X } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Church, DatabaseBackup, LifeBuoy, ShieldAlert, Users, UsersRound, Video, X } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import { useNotifications } from '../hooks/useNotifications';
 
@@ -23,6 +23,11 @@ const ICONS = {
   lembrete_grupo: UsersRound,
   lembrete_backup: DatabaseBackup,
   aparelho_novo: ShieldAlert,
+  suporte_permitido: LifeBuoy,
+  suporte_entrou: LifeBuoy,
+  igreja_teste: LifeBuoy,
+  igreja_lixeira: Church,
+  igreja_restaurada: Church,
 };
 
 const timeAgo = (iso) => {

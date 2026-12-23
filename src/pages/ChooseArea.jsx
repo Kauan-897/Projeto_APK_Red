@@ -18,7 +18,7 @@ export default function ChooseArea({ onChooseChurch }) {
           <button className={card} onClick={() => navigate('/admin')}>
             <ShieldCheck className="w-7 h-7 text-red-400 mb-3" />
             <p className="text-white font-semibold text-lg">Painel do administrador</p>
-            <p className="text-slate-400 text-sm">Igrejas, assinaturas, testes grátis e usuários do sistema.</p>
+            <p className="text-slate-400 text-sm">Igrejas, assinaturas, suporte e contas.</p>
           </button>
           {profile?.church_id && (
             <button className={card} onClick={onChooseChurch}>
