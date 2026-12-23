@@ -1,73 +1,76 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { supabase } from '../lib/supabase';
 import { setArea } from '../lib/area';
 import { useAuth } from '../hooks/useAuth';
-import SedesManager from '../components/SedesManager';
-import SubscriptionsAdmin from '../components/SubscriptionsAdmin';
+import AdminHome from '../components/admin/AdminHome';
+import ChurchList from '../components/admin/ChurchList';
+import ChurchPage from '../components/admin/ChurchPage';
+import AccountsAdmin from '../components/admin/AccountsAdmin';
+import PlanChangesAdmin from '../components/PlanChangesAdmin';
 
+const TABS = [['inicio', 'Início'], ['igrejas', 'Igrejas'], ['cobrancas', 'Cobranças'], ['contas', 'Contas']];
+
+// Painel do admin da plataforma. A igreja aberta e a aba ficam no endereço, para o botão voltar funcionar.
 export default function DevDashboard() {
-  const { profile, logout } = useAuth();
+  const { profile, support, logout } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('assinaturas');
+  const [params, setParams] = useSearchParams();
+  const [data, setData] = useState(null);
+  const tab = params.get('aba') ?? 'inicio';
+  const openId = params.get('igreja');
 
-  const tabs = [
-    { id: 'assinaturas', title: 'Assinaturas e Testes', icon: '💳' },
-    { id: 'videos', title: 'Gerenciar Vídeos', icon: '🎥' },
-    { id: 'eventos', title: 'Eventos', icon: '📅' },
-    { id: 'membros', title: 'Cargos e Membros / Sedes', icon: '👥' },
-    { id: 'metricas', title: 'Zerar Métricas', icon: '⚠️', isDanger: true }
-  ];
+  const load = useCallback(async () => {
+    const [{ data: churches, error }, { data: plans }, { data: changes }] = await Promise.all([
+      supabase.rpc('admin_churches'),
+      supabase.from('plans').select('*').eq('active', true).order('sort_order'),
+      supabase.from('plan_changes')
+        .select('*, churches(name), from:plans!plan_changes_from_plan_fkey(name), to:plans!plan_changes_to_plan_fkey(name)')
+        .neq('status', 'sem_diferenca').order('created_at', { ascending: false }).limit(200),
+    ]);
+    if (error) return toast.error(error.message);
+    setData({ churches: churches ?? [], plans: plans ?? [], changes: changes ?? [] });
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load é assíncrono; o setState ocorre após o await
+    load();
+  }, [load]);
+
+  const open = (id) => setParams({ aba: 'igrejas', igreja: id });
+  const church = data?.churches.find((c) => c.id === openId);
 
   return (
-    <div className="p-4 md:p-8">
-      <div className="flex flex-wrap gap-4 justify-between items-center mb-8">
-        <h1 className="text-2xl md:text-3xl font-bold text-red-500">Dashboard Desenvolvedor</h1>
-        <div className="flex gap-3">
-          {profile?.church_id && (
-            <button onClick={() => { setArea('igreja'); navigate('/dashboard'); }} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition">Ir para minha igreja</button>
-          )}
-          <button onClick={logout} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition">Sair</button>
-        </div>
-      </div>
-      
-      <div className="bg-slate-800 p-4 md:p-6 rounded-xl border border-slate-700">
-        <h2 className="text-xl font-semibold mb-4 text-white">Bem-vindo, {profile?.full_name || profile?.email}!</h2>
-        <p className="text-slate-400">Você possui privilégios totais no sistema. Selecione uma ação abaixo:</p>
-        
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-            {tabs.map(tab => (
-              <div 
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`p-4 rounded-lg flex flex-col items-center justify-center cursor-pointer transition-all 
-                  ${tab.isDanger ? 'text-red-400 border border-red-900/50 hover:bg-red-950' : 'bg-slate-900 text-white hover:ring-2 hover:ring-red-500'}
-                  ${activeTab === tab.id ? 'ring-2 ring-red-500 bg-slate-700' : ''}`}
-              >
-                  <span className="text-2xl mb-2">{tab.icon}</span>
-                  <span className="font-semibold text-center">{tab.title}</span>
-              </div>
-            ))}
+    <div className="min-h-dvh bg-[#0f172a] text-slate-300">
+      <div className="max-w-6xl mx-auto p-4 md:p-8">
+        <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <h1 className="text-2xl md:text-3xl font-bold text-white">Painel do administrador</h1>
+          <div className="flex gap-2">
+            {profile?.church_id && (
+              <button type="button" onClick={() => { setArea('igreja'); navigate('/dashboard'); }} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 text-sm font-medium">
+                {support ? `Voltar para ${support.church_name}` : 'Ir para minha igreja'}
+              </button>
+            )}
+            <button type="button" onClick={logout} className="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 text-sm font-medium">Sair</button>
+          </div>
+        </header>
+
+        <div role="tablist" className="grid grid-cols-4 sm:flex gap-1 mb-6 border-b border-slate-700">
+          {TABS.map(([id, title]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setParams({ aba: id })}
+              className={`px-1 sm:px-5 py-3 text-sm font-semibold border-b-2 -mb-px transition ${tab === id ? 'border-red-500 text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>
+              {title}
+            </button>
+          ))}
         </div>
 
-        {/* Content Area */}
-        {activeTab && (
-          <div className="mt-8">
-            {activeTab === 'membros' ? (
-              <SedesManager />
-            ) : activeTab === 'assinaturas' ? (
-              <SubscriptionsAdmin />
-            ) : (
-              <div className="p-6 bg-slate-900 rounded-lg border border-slate-700 animate-fade-in">
-                <h3 className="text-2xl font-bold text-white mb-2">
-                   {tabs.find(t => t.id === activeTab)?.title}
-                </h3>
-                <p className="text-slate-400">
-                  Esta área está na fila de construção.
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+        {!data ? <p className="text-slate-500">Carregando...</p>
+          : church ? <ChurchPage key={church.id} church={church} plans={data.plans} changes={data.changes.filter((c) => c.church_id === church.id)} onBack={() => setParams({ aba: 'igrejas' })} onChange={load} />
+            : tab === 'igrejas' ? <ChurchList churches={data.churches} onOpen={open} onChange={load} />
+              : tab === 'cobrancas' ? <PlanChangesAdmin changes={data.changes} onDone={load} />
+                : tab === 'contas' ? <AccountsAdmin churches={data.churches} onChange={load} />
+                  : <AdminHome churches={data.churches} onOpen={open} />}
       </div>
     </div>
   );

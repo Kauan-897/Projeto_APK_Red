@@ -187,3 +187,11 @@ de produção e rode `npm run dev:producao`.
 - Nunca commite direto na `main`: crie uma branch (`feat/...`, `fix/...`) e abra um Pull Request.
 - O CI (GitHub Actions) roda lint, build e aplica as migrations num banco limpo a cada PR.
 - Antes de abrir o PR: `npm run lint` e `npm run build`.
+
+## Painel do administrador e modo suporte
+
+- O cargo `desenvolvedor` abre `/admin`: números, igrejas, cobranças e contas. O painel mostra só a liderança e números de uso, nunca a lista de membros.
+- Para ver ou corrigir dados de uma igreja, o pastor permite em **Suporte** (24 horas, pode encerrar antes). Igrejas marcadas como **de teste** abrem sem pedir.
+- Quem garante isso é o banco: use sempre `my_church_id()`, `is_church_admin()` e `is_church_leader()` nas policies. **Não** acrescente `or is_platform_admin()` em tabelas com dados das igrejas.
+- Tabela nova com dados de igreja: inclua o gatilho `audit_support_change` para a alteração aparecer no histórico do pastor.
+- Igreja excluída fica 30 dias na lixeira; o cron `limpar_lixeira` apaga os dados depois, sem apagar as contas das pessoas.

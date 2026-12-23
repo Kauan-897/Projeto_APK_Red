@@ -131,11 +131,12 @@ select throws_ok($$ select public.admin_create_user('extra@teste.com', 'SenhaFor
 
 -- ------------------------------------------------------------------ admin da plataforma
 select pg_temp.logout();
+select set_config('teste.igreja', (select church_id from public.profiles where id = 'a1111111-0000-0000-0000-000000000001')::text, true);
 select pg_temp.login('a1111111-0000-0000-0000-000000000009');
 update public.church_subscriptions set status = 'trialing', trial_ends_at = now() + interval '30 days'
- where church_id = (select church_id from public.profiles where id = 'a1111111-0000-0000-0000-000000000001');
+ where church_id = current_setting('teste.igreja')::uuid;
 select ok((select trial_ends_at > now() + interval '29 days' from public.church_subscriptions
-           where church_id = (select church_id from public.profiles where id = 'a1111111-0000-0000-0000-000000000001')),
+           where church_id = current_setting('teste.igreja')::uuid),
   'admin da plataforma estende o teste');
 select pg_temp.logout();
 select pg_temp.login('a1111111-0000-0000-0000-000000000001');

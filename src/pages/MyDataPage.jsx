@@ -5,21 +5,10 @@ import { Download, LogOut, Trash2, Plus, X, ShieldCheck, KeyRound } from 'lucide
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import Sidebar from '../components/Sidebar';
+import AuditList from '../components/AuditList';
 import { CONSENT_FILHOS, CONSENT_RELIGIOSO } from '../legal/documents';
-import { ROLE_LABELS, formatDate } from '../lib/saas';
 import { maskCep, onlyDigits } from '../lib/documentos';
 import { lookupCep } from '../lib/brasilapi';
-
-const AUDIT_LABELS = {
-  cargo_alterado: 'Cargo alterado',
-  entrou_na_igreja: 'Entrou na igreja',
-  saiu_da_igreja: 'Saiu da igreja',
-  dados_exportados: 'Dados exportados',
-  conta_excluida: 'Conta excluída',
-  encarregado_definido: 'Encarregado definido',
-  backup_baixado: 'Backup baixado',
-  grupo_removido: 'Grupo removido',
-};
 
 const field = 'w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-red-500';
 const card = 'bg-slate-800/60 border border-slate-700 rounded-2xl p-6 mb-6';
@@ -334,20 +323,7 @@ export default function MyDataPage() {
               </form>
 
               <h3 className="text-sm font-semibold text-slate-300 mb-2">Registro de operações (últimas 30)</h3>
-              <table className="w-full text-sm">
-                <tbody>
-                  {audit.map((a) => (
-                    <tr key={a.id} className="border-t border-slate-700">
-                      <td className="py-2 pr-4 text-slate-500 whitespace-nowrap">{formatDate(a.at)} {new Date(a.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</td>
-                      <td className="py-2 pr-4 text-slate-200">{AUDIT_LABELS[a.action] ?? a.action}</td>
-                      <td className="py-2 text-slate-400">
-                        {a.details?.de && `${ROLE_LABELS[a.details.de] ?? a.details.de} → ${ROLE_LABELS[a.details.para] ?? a.details.para}`}
-                      </td>
-                    </tr>
-                  ))}
-                  {audit.length === 0 && <tr><td className="py-3 text-slate-500">Nenhuma operação registrada.</td></tr>}
-                </tbody>
-              </table>
+              <AuditList items={audit} />
             </>
           )}
         </div>

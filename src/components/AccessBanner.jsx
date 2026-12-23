@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { daysUntil } from '../lib/saas';
+import { daysUntil, formatDate } from '../lib/saas';
 
 // Aviso no topo das páginas: dias de teste restantes ou modo somente leitura.
 export default function AccessBanner() {
@@ -14,6 +14,16 @@ export default function AccessBanner() {
       Ver planos
     </Link>
   );
+
+  if (access.deletes_at || access.paused) {
+    return (
+      <div className="mb-6 rounded-xl border border-red-700 bg-red-950/60 px-4 py-3 text-sm text-red-100">
+        {access.deletes_at
+          ? <><b>Igreja desativada.</b> Os dados serão apagados em {formatDate(access.deletes_at)}. {canPay ? 'Baixe o backup ou, se foi engano, fale com o suporte.' : 'Fale com o pastor ou administrador da igreja.'}</>
+          : <><b>Igreja pausada.</b> Por enquanto, só é possível consultar os dados. {canPay ? 'Fale com o suporte.' : 'Fale com o pastor ou administrador da igreja.'}</>}
+      </div>
+    );
+  }
 
   if (!access.has_access) {
     return (

@@ -22,13 +22,14 @@ import { getArea, setArea } from './lib/area';
 import MyDataPage from './pages/MyDataPage';
 import LegalPage from './pages/LegalPage';
 import BackupPage from './pages/BackupPage';
+import SupportPage from './pages/SupportPage';
 import GroupsPage from './pages/GroupsPage';
 import VideosPage from './pages/VideosPage';
 import NotificationsPage from './pages/NotificationsPage';
 import ConsentGate from './components/ConsentGate';
 
-const ProtectedRoute = ({ children, allowedRoles, allowNoChurch = false }) => {
-  const { user, profile, loading } = useAuth();
+const ProtectedRoute = ({ children, allowedRoles, allowNoChurch = false, ownChurchOnly = false }) => {
+  const { user, profile, support, loading } = useAuth();
 
   if (loading) return <div>Carregando...</div>;
 
@@ -43,6 +44,9 @@ const ProtectedRoute = ({ children, allowedRoles, allowNoChurch = false }) => {
   if (!allowNoChurch && profile && !profile.church_id && profile.role !== 'desenvolvedor') {
     return <Navigate to="/bem-vindo" replace />;
   }
+
+  // Em suporte, páginas da conta do próprio admin ficam fechadas para não confundir as igrejas.
+  if (ownChurchOnly && support) return <Navigate to="/dashboard" replace />;
 
   if (allowedRoles && profile && !allowedRoles.includes(profile.role)) {
     return <Navigate to="/dashboard" replace />;
@@ -94,13 +98,14 @@ function AppRoutes() {
       <Route path="/termos" element={<LegalPage doc="termos" />} />
       <Route path="/privacidade" element={<LegalPage doc="privacidade" />} />
       <Route path="/backup" element={<ProtectedRoute allowedRoles={['pastor', 'admin', 'supervisor']}><BackupPage /></ProtectedRoute>} />
+      <Route path="/suporte" element={<ProtectedRoute allowedRoles={['pastor', 'admin']}><SupportPage /></ProtectedRoute>} />
       <Route path="/grupos" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
       <Route path="/videos" element={<ProtectedRoute><VideosPage /></ProtectedRoute>} />
       <Route path="/notificacoes" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
-      <Route path="/meus-dados" element={<ProtectedRoute allowNoChurch><MyDataPage /></ProtectedRoute>} />
+      <Route path="/meus-dados" element={<ProtectedRoute allowNoChurch ownChurchOnly><MyDataPage /></ProtectedRoute>} />
       <Route path="/bem-vindo" element={<OnboardingRoute />} />
       <Route path="/convites" element={<ProtectedRoute allowedRoles={['pastor', 'admin', 'supervisor', 'lider_homem', 'lider_mulher']}><InvitesPage /></ProtectedRoute>} />
-      <Route path="/assinatura" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
+      <Route path="/assinatura" element={<ProtectedRoute ownChurchOnly><SubscriptionPage /></ProtectedRoute>} />
       
       {/* Rota para o Dashboard Dinâmico */}
       <Route 

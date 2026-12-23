@@ -17,14 +17,16 @@ import {
   Menu,
   X,
   Download,
-  DatabaseBackup
+  DatabaseBackup,
+  LifeBuoy
 } from 'lucide-react';
 import AccessBanner from './AccessBanner';
+import SupportBanner from './SupportBanner';
 import { useNotifications } from '../hooks/useNotifications';
 import { useInstall } from '../lib/install';
 
 export default function Sidebar({ children }) {
-  const { logout, profile } = useAuth();
+  const { logout, profile, support } = useAuth();
   const { unread } = useNotifications({ limit: 1 });
   const { mode: installMode, install } = useInstall();
   const [open, setOpen] = useState(false); // menu do celular
@@ -51,13 +53,16 @@ export default function Sidebar({ children }) {
     { name: 'Vídeos', path: '/videos', icon: Video },
     { name: 'Notificações', path: '/notificacoes', icon: Bell, badge: unread > 0 ? unreadLabel : null },
     canInvite && { name: 'Convites', path: '/convites', icon: UserPlus },
-    { name: isChurchAdmin ? 'Assinatura' : 'Plano da igreja', path: '/assinatura', icon: CreditCard },
+    !support && { name: isChurchAdmin ? 'Assinatura' : 'Plano da igreja', path: '/assinatura', icon: CreditCard },
     ['pastor', 'admin', 'supervisor'].includes(profile?.role) && { name: 'Backup', path: '/backup', icon: DatabaseBackup },
-    { name: 'Meus dados', path: '/meus-dados', icon: UserCircle },
+    isChurchAdmin && { name: 'Suporte', path: '/suporte', icon: LifeBuoy },
+    !support && { name: 'Meus dados', path: '/meus-dados', icon: UserCircle },
   ].filter(Boolean);
 
   return (
-    <div className="flex flex-col md:flex-row h-dvh bg-[#0f172a] text-slate-300 font-sans overflow-hidden">
+    <div className="flex flex-col h-dvh bg-[#0f172a] text-slate-300 font-sans overflow-hidden">
+    <SupportBanner />
+    <div className="flex flex-col md:flex-row flex-1 min-h-0">
       {/* Barra do topo (celular) */}
       <header className="md:hidden shrink-0 flex items-center justify-between bg-[#1e293b] border-b border-slate-800 px-2 pt-[env(safe-area-inset-top)]">
         <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open} className="p-3 text-slate-200">
@@ -149,6 +154,7 @@ export default function Sidebar({ children }) {
         <AccessBanner />
         {children}
       </main>
+    </div>
     </div>
   );
 }

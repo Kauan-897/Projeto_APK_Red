@@ -9,7 +9,7 @@ import { generateTempPassword } from '../lib/password';
 
 export default function MembersPage() {
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, support } = useAuth();
   const [activeTab, setActiveTab] = useState('membros'); // 'membros', 'ministerios', 'congregacoes'
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -246,7 +246,7 @@ export default function MembersPage() {
              {activeTab === 'ministerios' && (
                 <button onClick={() => openMinistryModal()} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-medium rounded-lg transition"><Plus className="w-4 h-4"/> Novo Ministério</button>
              )}
-             {activeTab === 'membros' && (
+             {activeTab === 'membros' && !support && (
                 <button onClick={() => setIsMemberModalOpen(true)} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2 bg-red-600 hover:bg-red-500 text-white text-sm font-bold rounded-lg shadow-lg shadow-red-500/20 transition"><Plus className="w-4 h-4"/> Adicionar Membro</button>
              )}
           </div>
@@ -480,7 +480,7 @@ export default function MembersPage() {
                         <select value={memberRole} onChange={(e) => setMemberRole(e.target.value)} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white outline-none focus:border-red-500 cursor-pointer">
                            <option value="membro">Membro Comum</option>
                            {profile?.role === 'desenvolvedor' && (
-                              <><option value="lider_homem">Líder (Homem)</option><option value="lider_mulher">Líder (Mulher)</option><option value="pastor">Pastor</option><option value="supervisor">Supervisor</option><option value="desenvolvedor">Desenvolvedor</option></>
+                              <><option value="lider_homem">Líder (Homem)</option><option value="lider_mulher">Líder (Mulher)</option><option value="pastor">Pastor</option><option value="supervisor">Supervisor</option></>
                            )}
                         </select>
                     </div>
