@@ -21,6 +21,7 @@ import ProfileStatus from './components/ProfileStatus';
 import { getArea, setArea } from './lib/area';
 import MyDataPage from './pages/MyDataPage';
 import LegalPage from './pages/LegalPage';
+import BackupPage from './pages/BackupPage';
 import GroupsPage from './pages/GroupsPage';
 import VideosPage from './pages/VideosPage';
 import NotificationsPage from './pages/NotificationsPage';
@@ -92,6 +93,7 @@ function AppRoutes() {
       <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
       <Route path="/termos" element={<LegalPage doc="termos" />} />
       <Route path="/privacidade" element={<LegalPage doc="privacidade" />} />
+      <Route path="/backup" element={<ProtectedRoute allowedRoles={['pastor', 'admin', 'supervisor']}><BackupPage /></ProtectedRoute>} />
       <Route path="/grupos" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
       <Route path="/videos" element={<ProtectedRoute><VideosPage /></ProtectedRoute>} />
       <Route path="/notificacoes" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
