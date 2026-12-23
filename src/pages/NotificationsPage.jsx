@@ -23,6 +23,8 @@ const ICONS = {
   lembrete_grupo: UsersRound,
   lembrete_backup: DatabaseBackup,
   aparelho_novo: ShieldAlert,
+  ajuda_pedido: LifeBuoy,
+  ajuda_resposta: LifeBuoy,
   suporte_permitido: LifeBuoy,
   suporte_entrou: LifeBuoy,
   igreja_teste: LifeBuoy,
