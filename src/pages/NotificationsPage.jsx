@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Church, DatabaseBackup, LifeBuoy, ShieldAlert, Users, UsersRound, Video, X } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Church, DatabaseBackup, LifeBuoy, Megaphone, ShieldAlert, Users, UsersRound, Video, X } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import { useNotifications } from '../hooks/useNotifications';
 
@@ -23,6 +23,7 @@ const ICONS = {
   lembrete_grupo: UsersRound,
   lembrete_backup: DatabaseBackup,
   aparelho_novo: ShieldAlert,
+  aviso_plataforma: Megaphone,
   ajuda_pedido: LifeBuoy,
   ajuda_resposta: LifeBuoy,
   suporte_permitido: LifeBuoy,
@@ -53,7 +54,7 @@ export default function NotificationsPage() {
 
   return (
     <Sidebar>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Notificações</h1>
           <p className="text-slate-400 text-sm">{unread > 0 ? `${unread} não lida(s)` : 'Tudo em dia'}</p>
@@ -76,12 +77,12 @@ export default function NotificationsPage() {
               <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${n.read_at ? 'text-slate-500' : 'text-red-400'}`} />
               <div className="flex-1 min-w-0">
                 <p className={`text-sm ${n.read_at ? 'text-slate-300' : 'text-white font-semibold'}`}>{n.title}</p>
-                {n.body && <p className="text-sm text-slate-400">{n.body}</p>}
+                {n.body && <p className="text-sm text-slate-400 whitespace-pre-wrap break-words">{n.body}</p>}
                 <p className="text-xs text-slate-500 mt-1">{timeAgo(n.created_at)}</p>
               </div>
               {!n.read_at && <span className="w-2 h-2 rounded-full bg-red-500 mt-2 shrink-0" />}
               <button title="Apagar" onClick={(e) => { e.stopPropagation(); remove(n.id); }}
-                className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 transition">
+                aria-label="Apagar" className="md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-red-400 transition">
                 <X className="w-4 h-4" />
               </button>
             </div>

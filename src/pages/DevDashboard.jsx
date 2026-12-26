@@ -10,10 +10,11 @@ import AdminHome from '../components/admin/AdminHome';
 import ChurchList from '../components/admin/ChurchList';
 import ChurchPage from '../components/admin/ChurchPage';
 import AccountsAdmin from '../components/admin/AccountsAdmin';
+import NoticesAdmin from '../components/admin/NoticesAdmin';
 import HelpRequests from '../components/HelpRequests';
 import PlanChangesAdmin from '../components/PlanChangesAdmin';
 
-const TABS = [['inicio', 'Início'], ['igrejas', 'Igrejas'], ['ajuda', 'Ajuda'], ['cobrancas', 'Cobranças'], ['contas', 'Contas']];
+const TABS = [['inicio', 'Início'], ['igrejas', 'Igrejas'], ['ajuda', 'Ajuda'], ['avisos', 'Avisos'], ['cobrancas', 'Cobranças'], ['contas', 'Contas']];
 
 // Painel do admin da plataforma. A igreja aberta e a aba ficam no endereço, para o botão voltar funcionar.
 export default function DevDashboard() {
@@ -67,10 +68,10 @@ export default function DevDashboard() {
           </div>
         </header>
 
-        <div role="tablist" className="flex justify-between sm:justify-start sm:gap-1 mb-6 border-b border-slate-700">
+        <div role="tablist" className="flex justify-between sm:justify-start sm:gap-1 mb-6 border-b border-slate-700 overflow-x-auto overflow-y-hidden">
           {TABS.map(([id, title]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setParams({ aba: id })}
-              className={`px-1 sm:px-5 py-3 text-[13px] sm:text-sm font-semibold border-b-2 -mb-px transition ${tab === id ? 'border-red-500 text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>
+              className={`shrink-0 px-1 sm:px-5 py-3 text-[13px] sm:text-sm font-semibold border-b-2 transition ${tab === id ? 'border-red-500 text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>
               {title}{id === 'ajuda' && data?.waiting > 0 && <span className="ml-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full" aria-label={`${data.waiting} esperando resposta`}>{data.waiting}</span>}
             </button>
           ))}
@@ -83,7 +84,8 @@ export default function DevDashboard() {
               : tab === 'ajuda' ? (
                 <HelpRequests {...helpProps} requests={data.help} empty="Nenhum pedido de ajuda. Quando um pastor escrever, aparece aqui."
                   extra={(r) => <button type="button" onClick={() => open(r.church_id)} className="text-sm text-red-400 hover:text-red-300 underline">Abrir página da igreja</button>} />
-              ) : tab === 'cobrancas' ? <PlanChangesAdmin changes={data.changes} onDone={load} />
+              ) : tab === 'avisos' ? <NoticesAdmin />
+                : tab === 'cobrancas' ? <PlanChangesAdmin changes={data.changes} onDone={load} />
                 : tab === 'contas' ? <AccountsAdmin churches={data.churches} onChange={load} />
                   : <AdminHome churches={data.churches} onOpen={open} />}
       </div>
