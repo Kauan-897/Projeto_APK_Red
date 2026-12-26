@@ -52,7 +52,7 @@ function TrashModal({ church, onClose, onDone }) {
   );
 }
 
-export default function ChurchPage({ church, plans, changes, onBack, onChange }) {
+export default function ChurchPage({ church, plans, changes, help, onBack, onChange }) {
   const navigate = useNavigate();
   const { refreshProfile } = useAuth();
   const [detail, setDetail] = useState(null);
@@ -175,6 +175,11 @@ export default function ChurchPage({ church, plans, changes, onBack, onChange })
           </button>
         </section>
       )}
+
+      <section className={card}>
+        <h3 className="font-bold text-white mb-3">Pedidos de ajuda</h3>
+        {help}
+      </section>
 
       <section className={card}>
         <h3 className="font-bold text-white mb-4">Assinatura</h3>
