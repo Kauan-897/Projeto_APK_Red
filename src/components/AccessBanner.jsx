@@ -17,10 +17,11 @@ export default function AccessBanner() {
 
   if (access.deletes_at || access.paused) {
     return (
-      <div className="mb-6 rounded-xl border border-red-700 bg-red-950/60 px-4 py-3 text-sm text-red-100">
-        {access.deletes_at
+      <div className="mb-6 flex items-center gap-4 rounded-xl border border-red-700 bg-red-950/60 px-4 py-3 text-sm text-red-100">
+        <span>{access.deletes_at
           ? <><b>Igreja desativada.</b> Os dados serão apagados em {formatDate(access.deletes_at)}. {canPay ? 'Baixe o backup ou, se foi engano, fale com o suporte.' : 'Fale com o pastor ou administrador da igreja.'}</>
-          : <><b>Igreja pausada.</b> Por enquanto, só é possível consultar os dados. {canPay ? 'Fale com o suporte.' : 'Fale com o pastor ou administrador da igreja.'}</>}
+          : <><b>Igreja pausada.</b> Por enquanto, só é possível consultar os dados. {canPay ? 'Fale com o suporte.' : 'Fale com o pastor ou administrador da igreja.'}</>}</span>
+        {canPay && <Link to="/suporte" className="ml-auto shrink-0 bg-white/10 hover:bg-white/20 text-white font-semibold px-3 py-1 rounded-lg">Pedir ajuda</Link>}
       </div>
     );
   }

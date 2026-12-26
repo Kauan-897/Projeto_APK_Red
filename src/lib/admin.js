@@ -23,8 +23,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // O que o admin precisa olhar, por igreja. Igrejas de teste não entram na conta.
 export const churchAlerts = (c) => {
-  if (c.deletes_at) return [`Será apagada de vez em ${plural(Math.max(0, daysUntil(c.deletes_at)), 'dia', 'dias')}`];
-  const list = [];
+  const list = c.help_waiting > 0 ? [plural(c.help_waiting, 'pedido de ajuda esperando resposta', 'pedidos de ajuda esperando resposta')] : [];
+  if (c.deletes_at) return [...list, `Será apagada de vez em ${plural(Math.max(0, daysUntil(c.deletes_at)), 'dia', 'dias')}`];
   if (c.support_until) list.push('Permitiu o suporte: você já pode entrar');
   if (c.is_test) return list;
   if (c.pending_charges > 0) list.push(plural(c.pending_charges, 'diferença de plano para cobrar', 'diferenças de plano para cobrar'));

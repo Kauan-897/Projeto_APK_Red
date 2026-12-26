@@ -280,7 +280,7 @@ export default function EventsPage() {
                         </div>
                         <h4 className="font-bold text-white text-lg leading-tight mb-2 line-clamp-2">{evt.title}</h4>
                         {evt.location && <div className="flex items-center gap-2 text-slate-400 text-xs mb-1"><MapPin className="w-3 h-3"/> <span className="truncate">{evt.location}</span></div>}
-                        <div className="flex items-center gap-2 text-slate-400 text-xs mt-auto pt-4 border-t border-slate-800"><Clock className="w-3 h-3"/> {!evt.is_all_day ? `${evt.time?.substring(0,5)} até ${evt.end_time?.substring(0,5)}` : 'Dia Inteiro'}</div>
+                        <div className="flex items-center gap-2 text-slate-400 text-xs mt-auto pt-4 border-t border-slate-800"><Clock className="w-3 h-3"/> {!evt.is_all_day ? `${evt.time?.substring(0,5)}${evt.end_time ? ` até ${evt.end_time.substring(0,5)}` : ''}` : 'Dia Inteiro'}</div>
                     </div>
                  ))}
                </div>
@@ -312,7 +312,7 @@ export default function EventsPage() {
                               <CalendarDays className="w-5 h-5 shrink-0 text-slate-400" />
                               <div>
                                   <p>{new Date(eventDetailsModal.date + 'T00:00:00').toLocaleDateString('pt-BR', {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'})}</p>
-                                  <p className="text-slate-400 mt-1">{eventDetailsModal.is_all_day ? 'O dia inteiro' : `${eventDetailsModal.time?.substring(0,5)} – ${eventDetailsModal.end_time?.substring(0,5)}`}</p>
+                                  <p className="text-slate-400 mt-1">{eventDetailsModal.is_all_day ? 'O dia inteiro' : `${eventDetailsModal.time?.substring(0,5)}${eventDetailsModal.end_time ? ` – ${eventDetailsModal.end_time.substring(0,5)}` : ''}`}</p>
                               </div>
                           </div>
                           {eventDetailsModal.location && (
