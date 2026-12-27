@@ -195,4 +195,5 @@ de produção e rode `npm run dev:producao`.
 - Quem garante isso é o banco: use sempre `my_church_id()`, `is_church_admin()` e `is_church_leader()` nas policies. **Não** acrescente `or is_platform_admin()` em tabelas com dados das igrejas.
 - Tabela nova com dados de igreja: inclua o gatilho `audit_support_change` para a alteração aparecer no histórico do pastor.
 - Pedidos de ajuda: o pastor escreve em **Suporte** e o admin responde na aba **Ajuda**. As tabelas `help_requests` e `help_messages` só abrem pelas funções `help_*`.
+- Avisos: a aba **Avisos** envia uma notificação para a liderança ou para todos (`announce_send`), com destaque opcional no topo das telas. Dá para enviar antes só às igrejas de teste.
 - Igreja excluída fica 30 dias na lixeira; o cron `limpar_lixeira` apaga os dados depois, sem apagar as contas das pessoas.

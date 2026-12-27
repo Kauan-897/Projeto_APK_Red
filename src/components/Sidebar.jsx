@@ -21,13 +21,14 @@ import {
   LifeBuoy
 } from 'lucide-react';
 import AccessBanner from './AccessBanner';
+import NoticeBanner from './NoticeBanner';
 import SupportBanner from './SupportBanner';
 import { useNotifications } from '../hooks/useNotifications';
 import { useInstall } from '../lib/install';
 
 export default function Sidebar({ children }) {
   const { logout, profile, support } = useAuth();
-  const { unread } = useNotifications({ limit: 1 });
+  const { items, unread, markRead } = useNotifications({ limit: 1 });
   const { mode: installMode, install } = useInstall();
   const [open, setOpen] = useState(false); // menu do celular
   const [showIosHelp, setShowIosHelp] = useState(false);
@@ -152,6 +153,7 @@ export default function Sidebar({ children }) {
       {/* Área Principal de Conteúdo */}
       <main className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-[#0f172a] p-4 md:p-8 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-8">
         <AccessBanner />
+        {unread > 0 && <NoticeBanner refreshKey={`${items[0]?.id}-${unread}`} onRead={markRead} />}
         {children}
       </main>
     </div>
