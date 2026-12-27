@@ -18,7 +18,8 @@ import {
   X,
   Download,
   DatabaseBackup,
-  LifeBuoy
+  LifeBuoy,
+  MessageCircleQuestion
 } from 'lucide-react';
 import AccessBanner from './AccessBanner';
 import NoticeBanner from './NoticeBanner';
@@ -52,6 +53,7 @@ export default function Sidebar({ children }) {
     { name: 'Escalas', path: '/escalas', icon: CalendarClock },
     { name: 'Pequenos Grupos', path: '/grupos', icon: UsersRound },
     { name: 'Vídeos', path: '/videos', icon: Video },
+    !support && { name: 'Dúvidas', path: '/duvidas', icon: MessageCircleQuestion },
     { name: 'Notificações', path: '/notificacoes', icon: Bell, badge: unread > 0 ? unreadLabel : null },
     canInvite && { name: 'Convites', path: '/convites', icon: UserPlus },
     !support && { name: isChurchAdmin ? 'Assinatura' : 'Plano da igreja', path: '/assinatura', icon: CreditCard },

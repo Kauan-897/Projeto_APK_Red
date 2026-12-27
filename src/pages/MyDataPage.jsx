@@ -113,19 +113,21 @@ export default function MyDataPage() {
   };
 
   const exportData = async () => {
-    const [{ data, error }, { data: notificacoes, error: e2 }, { data: grupos, error: e3 }, { data: aparelhos, error: e4 }, { data: ajuda, error: e5 }] = await Promise.all([
+    const [{ data, error }, { data: notificacoes, error: e2 }, { data: grupos, error: e3 }, { data: aparelhos, error: e4 }, { data: ajuda, error: e5 }, { data: duvidas, error: e6 }] = await Promise.all([
       supabase.rpc('export_my_data'),
       supabase.rpc('export_my_notifications'),
       supabase.rpc('export_my_groups'),
       supabase.rpc('export_my_devices'),
       supabase.rpc('export_my_help'),
+      supabase.rpc('export_my_questions'),
     ]);
-    const failed = error ?? e2 ?? e3 ?? e4 ?? e5; // arquivo incompleto não serve
+    const failed = error ?? e2 ?? e3 ?? e4 ?? e5 ?? e6; // arquivo incompleto não serve
     if (failed) return toast.error(failed.message);
     data.notificacoes = notificacoes ?? [];
     data.pequenos_grupos = grupos;
     data.aparelhos = aparelhos;
     data.pedidos_de_ajuda = ajuda;
+    data.duvidas = duvidas;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

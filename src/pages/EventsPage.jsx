@@ -1,15 +1,20 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
+import EventOrganizers from '../components/EventOrganizers';
+import OrganizerPicker from '../components/OrganizerPicker';
+import QuestionForm from '../components/QuestionForm';
 import Sidebar from '../components/Sidebar';
-import { CalendarDays, List, Plus, MapPin, AlignLeft, Clock, X, ExternalLink } from 'lucide-react';
+import { CalendarDays, List, Plus, MapPin, AlignLeft, Clock, X, ExternalLink, MessageCircleQuestion, UsersRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { nationalHolidays } from '../lib/brasilapi';
 
 const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
 
 export default function EventsPage() {
-  const { profile } = useAuth();
+  const { profile, support } = useAuth();
+  const navigate = useNavigate();
   const [viewMode, setViewMode] = useState(() => (isPhone() ? 'lista' : 'calendario')); // 'calendario' | 'lista'
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,9 +33,11 @@ export default function EventsPage() {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [color, setColor] = useState('blue');
+  const [organizers, setOrganizers] = useState([]);
+  const [questionEvent, setQuestionEvent] = useState(null);
 
   // Permissões
-  const authorizedRoles = ['pastor', 'lider_homem', 'lider_mulher', 'supervisor', 'desenvolvedor'];
+  const authorizedRoles = ['pastor', 'admin', 'lider_homem', 'lider_mulher', 'supervisor', 'desenvolvedor'];
   const canManage = authorizedRoles.includes(profile?.role);
 
   // Calendário Params
@@ -91,12 +98,16 @@ export default function EventsPage() {
        color
     };
 
-    const { error } = await supabase.from('events').insert([newEvent]);
+    const { data: created, error } = await supabase.from('events').insert([newEvent]).select('id').single();
     
     if (error) {
        toast.error('Erro ao salvar evento: ' + error.message);
     } else {
-       toast.success('Evento salvo com sucesso!');
+       const { error: peopleError } = organizers.length > 0
+         ? await supabase.rpc('set_event_organizers', { p_event: created.id, p_people: organizers.map((p) => p.id) })
+         : {};
+       if (peopleError) toast.error('Evento salvo, mas sem os organizadores. Abra o evento para escolher de novo.');
+       else toast.success('Evento salvo com sucesso!');
        setIsModalOpen(false);
        resetForm();
        fetchEvents();
@@ -115,7 +126,7 @@ export default function EventsPage() {
   }
 
   const resetForm = () => {
-    setTitle(''); setDate(''); setTime(''); setEndDate(''); setEndTime(''); setIsAllDay(false); setLocation(''); setDescription(''); setColor('blue');
+    setTitle(''); setDate(''); setTime(''); setEndDate(''); setEndTime(''); setIsAllDay(false); setLocation(''); setDescription(''); setColor('blue'); setOrganizers([]);
   };
 
   // ----- Funções Auxiliares do Calendario -----
@@ -327,9 +338,15 @@ export default function EventsPage() {
                                   <p className="whitespace-pre-wrap leading-relaxed">{eventDetailsModal.description}</p>
                               </div>
                           )}
+                          <EventOrganizers key={eventDetailsModal.id} eventId={eventDetailsModal.id} canManage={canManage} />
                       </div>
 
                       <div className="mt-8 flex gap-3 flex-wrap">
+                          {!support && (
+                              <button type="button" onClick={() => { setQuestionEvent(eventDetailsModal); setEventDetailsModal(null); }} className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-4 rounded-lg transition">
+                                  <MessageCircleQuestion className="w-4 h-4"/> Tirar dúvida
+                              </button>
+                          )}
                           <a href={getGoogleCalendarLink(eventDetailsModal)} target="_blank" rel="noreferrer" className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-medium py-2 px-4 rounded-lg border border-slate-700 transition">
                               Salvar no Google Agenda <ExternalLink className="w-4 h-4"/>
                           </a>
@@ -343,6 +360,8 @@ export default function EventsPage() {
               </div>
           </div>
       )}
+
+      {questionEvent && <QuestionForm event={questionEvent} onClose={() => setQuestionEvent(null)} onSent={(id) => navigate(`/duvidas?duvida=${id}`)} />}
 
       {/* Modal - Criação (Estilo Google Calendar) */}
       {isModalOpen && canManage && (
@@ -409,6 +428,11 @@ export default function EventsPage() {
                           <div className="flex gap-4 items-start">
                              <AlignLeft className="w-5 h-5 text-slate-400 mt-2 shrink-0" />
                              <textarea rows="3" value={description} onChange={e=>setDescription(e.target.value)} placeholder="Adicionar descrição ou observações" className="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 text-white outline-none focus:border-red-500 transition resize-none custom-scrollbar" />
+                          </div>
+
+                          <div className="flex gap-4 items-start">
+                             <UsersRound className="w-5 h-5 text-slate-400 mt-2 shrink-0" />
+                             <OrganizerPicker value={organizers} onChange={setOrganizers} />
                           </div>
                       </div>
 

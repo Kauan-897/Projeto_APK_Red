@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Church, DatabaseBackup, LifeBuoy, Megaphone, ShieldAlert, Users, UsersRound, Video, X } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, CheckCheck, CreditCard, Church, DatabaseBackup, LifeBuoy, Megaphone, MessageCircleQuestion, ShieldAlert, Users, UsersRound, Video, X } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import { useNotifications } from '../hooks/useNotifications';
 
@@ -23,6 +23,10 @@ const ICONS = {
   lembrete_grupo: UsersRound,
   lembrete_backup: DatabaseBackup,
   aparelho_novo: ShieldAlert,
+  evento_organizador: CalendarDays,
+  duvida_nova: MessageCircleQuestion,
+  duvida_resposta: MessageCircleQuestion,
+  duvida_denuncia: ShieldAlert,
   aviso_plataforma: Megaphone,
   ajuda_pedido: LifeBuoy,
   ajuda_resposta: LifeBuoy,
